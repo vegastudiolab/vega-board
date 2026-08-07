@@ -195,15 +195,15 @@ label.fl{font-size:12px;font-weight:600;text-transform:lowercase;display:block;m
       <div style="display:flex;flex-direction:column;gap:16px">
         <div class="card"><h2 class="sec" style="color:var(--ink)">calendar · what's due this month</h2><div id="calendar"></div></div>
         <div class="card"><h2 class="sec" style="color:var(--ink)">money flow · in & out</h2><div id="money"></div></div>
+        <div class="card">
+          <div style="display:flex;align-items:baseline;justify-content:space-between;gap:8px">
+            <h2 class="sec" style="color:var(--ink);margin:0">who owes us</h2>
+            <b class="money-in" id="ar_total" style="font-size:15px"></b>
+          </div>
+          <div id="ar_filters" style="display:flex;flex-wrap:wrap;gap:5px;margin:9px 0 4px"></div>
+          <div id="ar" class="scrollbox" style="max-height:232px"></div>
+        </div>
       </div>
-    </div>
-    <div class="card" style="margin-top:16px">
-      <div style="display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:8px">
-        <h2 class="sec" style="color:var(--ink);margin:0">who owes us · client receivables</h2>
-        <b class="money-in" id="ar_total" style="font-size:19px"></b>
-      </div>
-      <div id="ar_filters" style="display:flex;flex-wrap:wrap;gap:7px;margin:12px 0 14px"></div>
-      <div id="ar"></div>
     </div>
   </section>
 
@@ -311,7 +311,7 @@ label.fl{font-size:12px;font-weight:600;text-transform:lowercase;display:block;m
   <div id="lockerr" class="mini" style="color:#c0392b;margin-top:8px"></div>
 </div></div>
 
-<script src="data/vega.js?v=1786125495"></script>
+<script src="data/vega.js?v=1786125909"></script>
 <script>
 const D = window.VEGA_DATA;
 const ISO=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
@@ -573,22 +573,24 @@ function renderReceivables(){
   const all=arByClient();
   const F={ all:()=>true, invoiced:e=>e.inv>0, tobill:e=>(e.sch+e.unbilled)>0, overdue:e=>e.overdue };
   const rows=all.filter(F[_arFilter]||F.all);
-  const chips=[['all','everyone',all.length],['invoiced','invoiced, awaiting payment',all.filter(F.invoiced).length],
-    ['tobill','still to invoice',all.filter(F.tobill).length],['overdue','overdue',all.filter(F.overdue).length]];
+  const chips=[['all','all',all.length],['invoiced','invoiced',all.filter(F.invoiced).length],
+    ['tobill','to invoice',all.filter(F.tobill).length],['overdue','overdue',all.filter(F.overdue).length]];
   $("#ar_filters").innerHTML=chips.map(([k,label,n])=>{ const on=_arFilter===k;
-    return `<button onclick="setArFilter('${k}')" style="cursor:pointer;border:1px solid ${on?'var(--ink)':'rgba(16,36,58,.18)'};background:${on?'var(--ink)':'rgba(255,255,255,.55)'};color:${on?'#fff':'var(--muted)'};font-size:11.5px;font-weight:700;padding:6px 11px;border-radius:999px">${label} · ${n}</button>`; }).join("");
+    return `<button onclick="setArFilter('${k}')" title="${label}: ${n}" style="cursor:pointer;border:1px solid ${on?'var(--ink)':'rgba(16,36,58,.18)'};background:${on?'var(--ink)':'rgba(255,255,255,.55)'};color:${on?'#fff':'var(--muted)'};font-size:10px;font-weight:700;padding:4px 8px;border-radius:999px">${label} ${n}</button>`; }).join("");
   $("#ar_total").textContent=money(rows.reduce((a,b)=>a+b.owed,0));
   $("#ar").innerHTML = rows.length ? rows.map(e=>{
-    const tags=[];
-    if(e.inv>0) tags.push(`<span class="mini" style="color:var(--in);font-weight:700">${money(e.inv)} invoiced</span>`);
-    if(e.sch>0) tags.push(`<span class="mini muted">${money(e.sch)} scheduled</span>`);
-    if(e.unbilled>=0.01) tags.push(`<span class="mini" style="color:#b26a00;font-weight:700">${money(e.unbilled)} not invoiced yet</span>`);
-    if(e.overdue) tags.push(`<span class="mini" style="color:var(--out);font-weight:700">overdue since ${e.overdueDate}</span>`);
-    return `<div class="row"><div class="t">${esc(e.client)}
-      <div class="m">${esc(e.projects.join(' · '))}</div>
-      <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:5px">${tags.join("")}</div></div>
-      <b class="money-in" style="font-size:16px">${money(e.owed)}</b></div>`;
-  }).join("") : `<div class="empty">nothing in this filter. everyone here is square with us.</div>`;
+    let tag='', col='var(--muted)';
+    if(e.overdue){ tag='overdue'; col='var(--out)'; }
+    else if(e.unbilled>=0.01){ tag='not invoiced'; col='#b26a00'; }
+    else if(e.inv>0){ tag='invoiced '+money(e.inv); col='var(--in)'; }
+    else if(e.sch>0){ tag='scheduled'; }
+    return `<div title="${esc(e.projects.join(' · '))}" style="display:flex;align-items:center;gap:8px;padding:7px 0;border-top:1px solid rgba(16,36,58,.08)">
+      <div style="flex:1;min-width:0">
+        <div style="font-size:12.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(e.client)}</div>
+        <div class="mini" style="color:${col};font-weight:600">${tag}</div>
+      </div>
+      <b class="money-in" style="font-size:13px;white-space:nowrap">${money(e.owed)}</b></div>`;
+  }).join("") : `<div class="empty" style="font-size:12px">everyone here is square with us.</div>`;
 }
 
 /* ---- calendar ---- */
