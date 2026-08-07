@@ -197,6 +197,14 @@ label.fl{font-size:12px;font-weight:600;text-transform:lowercase;display:block;m
         <div class="card"><h2 class="sec" style="color:var(--ink)">money flow · in & out</h2><div id="money"></div></div>
       </div>
     </div>
+    <div class="card" style="margin-top:16px">
+      <div style="display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:8px">
+        <h2 class="sec" style="color:var(--ink);margin:0">who owes us · client receivables</h2>
+        <b class="money-in" id="ar_total" style="font-size:19px"></b>
+      </div>
+      <div id="ar_filters" style="display:flex;flex-wrap:wrap;gap:7px;margin:12px 0 14px"></div>
+      <div id="ar"></div>
+    </div>
   </section>
 
   <section class="section" data-sec="leads">
@@ -303,7 +311,7 @@ label.fl{font-size:12px;font-weight:600;text-transform:lowercase;display:block;m
   <div id="lockerr" class="mini" style="color:#c0392b;margin-top:8px"></div>
 </div></div>
 
-<script src="data/vega.js?v=1783392128"></script>
+<script src="data/vega.js?v=1786125495"></script>
 <script>
 const D = window.VEGA_DATA;
 const ISO=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
@@ -538,6 +546,50 @@ function renderMoney(){ const t=totals();
     <div style="margin-top:14px;padding-top:12px;border-top:1px solid rgba(16,36,58,.12)">
       <div class="row" style="background:rgba(17,154,85,.1)"><div class="t">net collected − paid out</div><b class="money-in">${money(t.cIn-t.kPaid)}</b></div>
     </div>`; }
+
+/* ---- who owes us: client receivables grouped by client ----
+   Amount owed per client reuses projMoney().cOwed exactly, so this view never
+   invents money math. The invoiced / scheduled / not-invoiced split is read off
+   the payment rows underneath it. */
+let _arFilter='all';
+function arByClient(){
+  const ep=EP(), today=D.meta.today, map={};
+  D.projects.forEach(p=>{
+    const m=projMoney(p); if(m.cOwed<=0) return;
+    const key=(p.client||p.name||'unassigned').trim();
+    const e=map[key]||(map[key]={client:key,owed:0,projects:[],inv:0,sch:0,overdue:false,overdueDate:''});
+    e.owed+=m.cOwed; e.projects.push(p.name);
+    ep.filter(x=>x.projectId===p.id&&x.type==='client-receivable').forEach(x=>{
+      const rem=Math.max((x.amount||0)-received(x),0); if(rem<=0) return;
+      if(x.status==='invoiced') e.inv+=rem; else e.sch+=rem;
+      if(x.due&&x.due<today){ e.overdue=true; if(!e.overdueDate||x.due<e.overdueDate) e.overdueDate=x.due; }
+    });
+  });
+  return Object.values(map).map(e=>{ e.unbilled=Math.max(Math.round((e.owed-e.inv-e.sch)*100)/100,0); return e; })
+    .sort((a,b)=>b.owed-a.owed);
+}
+function setArFilter(f){ _arFilter=f; renderReceivables(); }
+function renderReceivables(){
+  const all=arByClient();
+  const F={ all:()=>true, invoiced:e=>e.inv>0, tobill:e=>(e.sch+e.unbilled)>0, overdue:e=>e.overdue };
+  const rows=all.filter(F[_arFilter]||F.all);
+  const chips=[['all','everyone',all.length],['invoiced','invoiced, awaiting payment',all.filter(F.invoiced).length],
+    ['tobill','still to invoice',all.filter(F.tobill).length],['overdue','overdue',all.filter(F.overdue).length]];
+  $("#ar_filters").innerHTML=chips.map(([k,label,n])=>{ const on=_arFilter===k;
+    return `<button onclick="setArFilter('${k}')" style="cursor:pointer;border:1px solid ${on?'var(--ink)':'rgba(16,36,58,.18)'};background:${on?'var(--ink)':'rgba(255,255,255,.55)'};color:${on?'#fff':'var(--muted)'};font-size:11.5px;font-weight:700;padding:6px 11px;border-radius:999px">${label} · ${n}</button>`; }).join("");
+  $("#ar_total").textContent=money(rows.reduce((a,b)=>a+b.owed,0));
+  $("#ar").innerHTML = rows.length ? rows.map(e=>{
+    const tags=[];
+    if(e.inv>0) tags.push(`<span class="mini" style="color:var(--in);font-weight:700">${money(e.inv)} invoiced</span>`);
+    if(e.sch>0) tags.push(`<span class="mini muted">${money(e.sch)} scheduled</span>`);
+    if(e.unbilled>=0.01) tags.push(`<span class="mini" style="color:#b26a00;font-weight:700">${money(e.unbilled)} not invoiced yet</span>`);
+    if(e.overdue) tags.push(`<span class="mini" style="color:var(--out);font-weight:700">overdue since ${e.overdueDate}</span>`);
+    return `<div class="row"><div class="t">${esc(e.client)}
+      <div class="m">${esc(e.projects.join(' · '))}</div>
+      <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:5px">${tags.join("")}</div></div>
+      <b class="money-in" style="font-size:16px">${money(e.owed)}</b></div>`;
+  }).join("") : `<div class="empty">nothing in this filter. everyone here is square with us.</div>`;
+}
 
 /* ---- calendar ---- */
 function calEvents(){ const ev={}; const add=(d,label,color)=>{ if(!d)return; (ev[d]=ev[d]||[]).push({label,color}); };
@@ -1081,7 +1133,7 @@ async function genDocx(basic){
   }finally{ window._docBusy=false; }
 }
 
-function renderAll(){ renderTabs();renderKPIs();renderHighProfile();renderUrgency();renderCalendar();renderMoney();renderLeads();renderAdmin();renderKanban();renderTalent();renderCandidates();renderScoutRequests();renderCompleted(); }
+function renderAll(){ renderTabs();renderKPIs();renderHighProfile();renderUrgency();renderCalendar();renderMoney();renderReceivables();renderLeads();renderAdmin();renderKanban();renderTalent();renderCandidates();renderScoutRequests();renderCompleted(); }
 function boot(){ applyBase(); applyProjectOverlay();
   window._calY=TODAY.getFullYear(); window._calM=TODAY.getMonth(); window._calSel=null;
   $("#dnow").textContent=TODAY.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'}).toLowerCase(); fillDocProjects(); renderAll(); }
