@@ -69,6 +69,8 @@ h2 { font-size: 11.5px; font-weight: 800; letter-spacing: 1.4px; color: var(--ta
 .ring text { transform: rotate(90deg); transform-origin: center; fill: var(--ink); font-family: var(--font); }
 .read { font-size: 14px; font-weight: 600; line-height: 1.7; color: var(--ink); }
 .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+.fields > * { min-width: 0; }
+.field input[type="date"] { width: 100%; min-height: 43px; }
 .field label { display: block; font-size: 10.5px; font-weight: 700; color: var(--faint); letter-spacing: 0.5px; margin-bottom: 4px; }
 .field input { width: 100%; background: #FFFFFF; border: 1px solid #DCD4DA; border-radius: 10px; color: var(--ink); font-family: var(--font); font-size: 16px; font-weight: 700; padding: 10px 11px; outline: none; font-variant-numeric: tabular-nums; }
 .field input:focus { border-color: var(--mauve); }
@@ -173,6 +175,8 @@ footer b { color: var(--muted); }
 .msg.me { align-self: flex-end; background: #2C2933; color: #FFFFFF; border-bottom-right-radius: 5px; }
 .msg.ai { align-self: flex-start; background: var(--panel); color: var(--ink); border-bottom-left-radius: 5px; }
 .msg.thinking { color: var(--muted); display: flex; align-items: center; gap: 9px; }
+.msg.note { align-self: stretch; max-width: 100%; background: rgba(168,128,73,0.09); border: 1px solid rgba(168,128,73,0.3); color: var(--ink); }
+.msg.note::before { content: "noted · "; color: var(--tan); font-weight: 800; }
 .chatrow { display: flex; gap: 8px; }
 .chatrow input { flex: 1; background: #FFFFFF; border: 1px solid #DCD4DA; border-radius: 100px; color: var(--ink); font-family: var(--font); font-size: 14px; font-weight: 600; padding: 11px 16px; outline: none; }
 .chatrow input:focus { border-color: var(--mauve); }
@@ -245,10 +249,8 @@ footer b { color: var(--muted); }
     <div class="dropzone" id="dz">tap to pick tonight's screenshots<br><span style="font-weight:600;font-size:11.5px;color:var(--faint)">mfp diary · nutrition · exercise · scale</span></div>
     <input id="file" type="file" accept="image/*" multiple style="display:none">
     <div class="thumbs" id="thumbs"></div>
-    <div class="fields" style="margin-top:10px">
-      <div class="field"><label>day these belong to</label><input id="u-date" type="date"></div>
-      <div class="field"><label>&nbsp;</label><button class="btn-primary" id="run" style="width:100%" disabled>run the math</button></div>
-    </div>
+    <div class="field" style="margin-top:10px"><label>day these belong to</label><input id="u-date" type="date"></div>
+    <div class="btnrow" style="margin-top:10px"><button class="btn-primary" id="run" style="flex:1" disabled>run the math</button></div>
     <div class="runstat" id="runstat"><div class="spinner"></div><span id="runmsg">claude is reading your screenshots…</span></div>
     <div class="report" id="reportbox">
       <pre id="reporttext"></pre>
@@ -359,11 +361,12 @@ footer b { color: var(--muted); }
     <h2>ask about your data</h2>
     <div class="chatlist" id="chatlist"></div>
     <div class="chatrow">
-      <input id="chat-q" placeholder="am i behind this week?" autocomplete="off" enterkeyhint="send">
+      <input id="chat-q" placeholder="ask, or jot a note…" autocomplete="off" enterkeyhint="send">
       <button class="btn-primary" id="chat-send">ask</button>
+      <button class="btn-ghost" id="note-save" style="flex:0 0 auto">note</button>
     </div>
     <div class="suggest" id="suggest"></div>
-    <div class="hint">answers come from your live record, computed with your locked formulas in the backend. nothing here changes the record.</div>
+    <div class="hint">ask pulls answers from your live record. note files what you type into the record (meals, how you feel, anything) and i factor it in from then on.</div>
   </div>
 
   </div>
@@ -801,7 +804,9 @@ function renderDay(dateStr) {
   const cycTotal = cycDays.reduce((s, x) => s + deficit(x), 0);
   const dayN = ((parse(dateStr).getDay() + 6) % 7) + 1;
   const head = `<div class="k">${prettyDow(dateStr)} · ${dayRel(dateStr)} · day ${dayN} of 7, cycle of ${pretty(iso(start))}</div>`;
-  const wLine = `<div class="meta" style="margin-top:10px">weigh-in: ${w ? `<b>${fmt1(w.lb)} lb</b>${w.approx ? " (~)" : ""}${w.note ? " · " + w.note : ""}` : "none on file"} · <a href="#" id="d-wedit" style="color:var(--mauve);font-weight:800">${w ? "edit" : "add"}</a></div>`;
+  const dayNotes = (B.notes || []).filter(n => n.d === dateStr);
+  const wLine = `<div class="meta" style="margin-top:10px">weigh-in: ${w ? `<b>${fmt1(w.lb)} lb</b>${w.approx ? " (~)" : ""}${w.note ? " · " + w.note : ""}` : "none on file"} · <a href="#" id="d-wedit" style="color:var(--mauve);font-weight:800">${w ? "edit" : "add"}</a></div>` +
+    (dayNotes.length ? `<div class="meta" style="margin-top:9px">journal:<br>${dayNotes.map(n => `• ${n.t ? n.t + " · " : ""}${esc(n.text)}`).join("<br>")}</div>` : "");
   if (day) {
     const v = deficit(day);
     const tone2var = { good: "var(--good)", warn: "var(--warn)", bad: "var(--bad)", neutral: "var(--muted)" };
@@ -946,10 +951,10 @@ $("save").addEventListener("click", async () => {
 
 /* ===== ask claude: chat with the record through the backend ===== */
 let CHAT = (() => { try { return JSON.parse(localStorage.getItem("vegaHealthChat") || "[]"); } catch (_) { return []; } })();
-const SUGGESTIONS = ["am i behind this week?", "carb average last 14 logs?", "when do i hit 225 at this pace?", "water or fat right now?"];
+const SUGGESTIONS = ["what should i eat tonight?", "am i behind this week?", "water or fat right now?", "carb average last 14 logs?"];
 const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
 function renderChat() {
-  $("chatlist").innerHTML = CHAT.map(m => `<div class="msg ${m.role === "user" ? "me" : "ai"}">${esc(m.content)}</div>`).join("");
+  $("chatlist").innerHTML = CHAT.map(m => `<div class="msg ${m.role === "user" ? "me" : m.role === "note" ? "note" : "ai"}">${esc(m.content)}</div>`).join("");
   $("suggest").innerHTML = CHAT.length ? "" : SUGGESTIONS.map((s, i) => `<button class="btn-ghost" data-q="${s}">${s}</button>`).join("");
   document.querySelectorAll(".suggest button").forEach(b => b.addEventListener("click", () => { $("chat-q").value = b.dataset.q; sendChat(); }));
 }
@@ -988,6 +993,24 @@ async function sendChat() {
 }
 $("chat-send").addEventListener("click", sendChat);
 $("chat-q").addEventListener("keydown", (e) => { if (e.key === "Enter") sendChat(); });
+$("note-save").addEventListener("click", async () => {
+  const text = $("chat-q").value.trim();
+  if (!text) { toast("type the note first, then hit note"); return; }
+  if (PREVIEW) { toast("preview mode: sign in on the live page"); return; }
+  $("note-save").disabled = true;
+  try {
+    const now = new Date();
+    const d = TODAY_ISO, t = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+    await cloudWrite((state) => { (state.notes = state.notes || []).push({ d, t, text: text.slice(0, 500) }); });
+    CHAT.push({ role: "note", content: `${pretty(d)} ${t} · ${text}` });
+    CHAT = CHAT.slice(-24);
+    try { localStorage.setItem("vegaHealthChat", JSON.stringify(CHAT)); } catch (_) {}
+    $("chat-q").value = "";
+    renderChat(); renderDay(DAY_CUR);
+    toast("noted and filed to the record.");
+  } catch (e) { toast(String(e.message || e)); }
+  finally { $("note-save").disabled = false; }
+});
 
 /* ===== boot ===== */
 async function start() {
