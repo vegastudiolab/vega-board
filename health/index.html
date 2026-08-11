@@ -37,7 +37,8 @@ body { font-family: var(--font); color: var(--ink); background: var(--bg); min-h
 body::before { content: ""; position: fixed; inset: 0; z-index: -1; background:
   radial-gradient(ellipse 130% 60% at 50% -10%, rgba(200,138,171,0.38) 0%, rgba(232,168,124,0.28) 40%, rgba(246,224,205,0.14) 64%, rgba(255,255,255,0) 84%),
   radial-gradient(ellipse 90% 40% at 8% 108%, rgba(160,150,165,0.14) 0%, rgba(255,255,255,0) 70%); }
-.wrap { max-width: 560px; margin: 0 auto; padding: max(22px, env(safe-area-inset-top)) 16px 70px; display: flex; flex-direction: column; gap: 12px; }
+.wrap { max-width: 560px; margin: 0 auto; padding: max(22px, calc(env(safe-area-inset-top, 0px) + 10px)) 16px 70px; display: flex; flex-direction: column; gap: 12px; }
+.topscrim { position: fixed; top: 0; left: 0; right: 0; height: env(safe-area-inset-top, 0px); z-index: 45; pointer-events: none; background: rgba(255,255,255,0.55); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
 .brand { font-size: 24px; font-weight: 800; letter-spacing: -0.6px; color: var(--ink); }
 .brand span { color: var(--muted); font-weight: 600; font-size: 15px; }
 .sub { color: var(--muted); font-size: 12.5px; font-weight: 500; margin-top: 4px; }
@@ -186,6 +187,7 @@ footer b { color: var(--muted); }
 </style>
 </head>
 <body>
+<div class="topscrim"></div>
 
 <div id="lock">
   <div class="card lockcard">
@@ -221,6 +223,12 @@ footer b { color: var(--muted); }
     <div class="meta" id="scalemeta"></div>
     <div class="bar-track"><div class="bar-fill" id="pbar"></div></div>
     <div class="meta" id="pmeta"></div>
+    <div class="btnrow" style="margin-top:12px"><button class="btn-ghost" id="wt-toggle" style="flex:0 1 auto; padding:8px 16px; font-size:12.5px">log / edit weigh-in</button></div>
+    <div class="fields" id="wt-editor" style="display:none; margin-top:9px">
+      <div class="field"><label>date</label><input id="w-date" type="date"></div>
+      <div class="field"><label>weight lb</label><input id="w-lb" type="number" step="0.1" inputmode="decimal" placeholder="245.5"></div>
+      <div class="field" style="grid-column:1/-1"><button class="btn-primary" id="w-save" style="width:100%">save weigh-in</button></div>
+    </div>
     <div class="hero-split">
       <div class="ring"><svg viewBox="0 0 86 86" width="86" height="86" role="img" aria-label="cycle ring">
         <circle class="bg" cx="43" cy="43" r="37" fill="none" stroke-width="6.5"/>
@@ -276,6 +284,21 @@ footer b { color: var(--muted); }
     <h2 id="macrohead">macro report</h2>
     <div class="macro-grid" id="macros"></div>
     <div class="insight" id="macroinsight"></div>
+  </div>
+
+  </div>
+
+  <div class="pane" id="pane-days">
+
+  <div class="card reveal" style="animation-delay:40ms">
+    <h2>day by day · the whole record</h2>
+    <div class="fields" style="grid-template-columns:auto 1fr auto auto; gap:7px; align-items:end">
+      <button class="btn-ghost" id="d-prev" style="padding:10px 15px" aria-label="previous day">‹</button>
+      <div class="field" style="margin:0"><label>date</label><input id="d-date" type="date"></div>
+      <button class="btn-ghost" id="d-next" style="padding:10px 15px" aria-label="next day">›</button>
+      <button class="btn-ghost" id="d-today" style="padding:10px 13px; font-size:12px">today</button>
+    </div>
+    <div id="dayview" style="margin-top:14px"></div>
   </div>
 
   </div>
@@ -350,6 +373,7 @@ footer b { color: var(--muted); }
 
 <div class="tabbar" id="tabbar">
   <button class="tabbtn on" data-pane="today">today</button>
+  <button class="tabbtn" data-pane="days">days</button>
   <button class="tabbtn" data-pane="trends">trends</button>
   <button class="tabbtn" data-pane="flush">flush</button>
   <button class="tabbtn" data-pane="ask">ask</button>
@@ -719,15 +743,108 @@ function renderToday() {
   }
 }
 let TAB = "today";
-document.querySelectorAll(".tabbtn").forEach(b => b.addEventListener("click", () => {
-  TAB = b.dataset.pane;
-  document.querySelectorAll(".tabbtn").forEach(x => x.classList.toggle("on", x === b));
-  document.querySelectorAll(".pane").forEach(p => p.classList.toggle("on", p.id === "pane-" + TAB));
+function switchTab(name) {
+  TAB = name;
+  document.querySelectorAll(".tabbtn").forEach(x => x.classList.toggle("on", x.dataset.pane === name));
+  document.querySelectorAll(".pane").forEach(p => p.classList.toggle("on", p.id === "pane-" + name));
   window.scrollTo({ top: 0 });
-  if (B && TAB === "trends") { renderWeightChart(); renderCycleChart(); renderPvs(); }
-  if (B && TAB === "flush") renderFlush();
-}));
-function renderAll() { renderTop(); renderToday(); renderWeightChart(); renderCycleChart(); renderMacros(); renderFlush(); renderPvs(); renderChat(); }
+  if (B && name === "trends") { renderWeightChart(); renderCycleChart(); renderPvs(); }
+  if (B && name === "flush") renderFlush();
+  if (B && name === "days") renderDay(DAY_CUR);
+}
+document.querySelectorAll(".tabbtn").forEach(b => b.addEventListener("click", () => switchTab(b.dataset.pane)));
+
+/* ===== weigh-in editor (scale card) ===== */
+function openWeighIn(dateStr) {
+  switchTab("today");
+  $("wt-editor").style.display = "grid";
+  $("w-date").value = dateStr || TODAY_ISO;
+  const ex = B && B.weights.find(x => x.d === (dateStr || TODAY_ISO));
+  $("w-lb").value = ex ? ex.lb : "";
+  setTimeout(() => { $("wt-editor").scrollIntoView({ block: "center", behavior: "smooth" }); $("w-lb").focus(); }, 60);
+}
+$("wt-toggle").addEventListener("click", () => {
+  const e = $("wt-editor");
+  if (e.style.display === "none") openWeighIn(TODAY_ISO); else e.style.display = "none";
+});
+$("w-save").addEventListener("click", async () => {
+  const d = $("w-date").value, lb = Number($("w-lb").value);
+  if (!d || !(lb > 180 && lb < 320)) { toast("give me a real weight in lb"); return; }
+  $("w-save").disabled = true;
+  try {
+    await cloudWrite((state) => {
+      state.weights = state.weights.filter(x => x.d !== d);
+      state.weights.push({ d, lb });
+      state.weights.sort((a, b) => a.d.localeCompare(b.d));
+    });
+    $("wt-editor").style.display = "none";
+    renderAll();
+    toast(`weigh-in saved. ${fmt1(lb)} lb for ${pretty(d)}.`);
+  } catch (e) { toast(String(e.message || e)); }
+  finally { $("w-save").disabled = false; }
+});
+
+/* ===== day by day browser ===== */
+let DAY_CUR = TODAY_ISO;
+function dayRel(dateStr) {
+  const diff = daysBetween(TODAY_ISO, dateStr);
+  return diff === 0 ? "today" : diff === -1 ? "yesterday" : diff === 1 ? "tomorrow" : diff < 0 ? `${-diff} days ago` : `in ${diff} days`;
+}
+function renderDay(dateStr) {
+  DAY_CUR = dateStr; $("d-date").value = dateStr;
+  const host = $("dayview");
+  if (!B) { host.innerHTML = ""; return; }
+  const day = B.days.find(x => x.d === dateStr);
+  const w = B.weights.find(x => x.d === dateStr);
+  const start = monday(parse(dateStr));
+  const cycDays = B.days.filter(x => x.d >= iso(start) && x.d <= iso(addDays(start, 6)) && x.d <= dateStr);
+  const cycTotal = cycDays.reduce((s, x) => s + deficit(x), 0);
+  const dayN = ((parse(dateStr).getDay() + 6) % 7) + 1;
+  const head = `<div class="k">${prettyDow(dateStr)} · ${dayRel(dateStr)} · day ${dayN} of 7, cycle of ${pretty(iso(start))}</div>`;
+  const wLine = `<div class="meta" style="margin-top:10px">weigh-in: ${w ? `<b>${fmt1(w.lb)} lb</b>${w.approx ? " (~)" : ""}${w.note ? " · " + w.note : ""}` : "none on file"} · <a href="#" id="d-wedit" style="color:var(--mauve);font-weight:800">${w ? "edit" : "add"}</a></div>`;
+  if (day) {
+    const v = deficit(day);
+    const tone2var = { good: "var(--good)", warn: "var(--warn)", bad: "var(--bad)", neutral: "var(--muted)" };
+    const chips = [["p"],["c"],["fb"],["f"],["na"]].map(([k]) => {
+      const val = day[k];
+      const G = GRADES[k];
+      if (val == null) return `<span class="mini-chip">${G.label} ?</span>`;
+      const [letter, , tone] = G.fn(val);
+      return `<span class="mini-chip">${G.label} <b>${fmt(val)}</b> <span style="color:${tone2var[tone]};font-weight:800">${letter}</span></span>`;
+    }).join("");
+    host.innerHTML = head +
+      `<div class="today-big num" style="font-size:34px; margin-top:9px">${fmt(v)}<small> banked</small></div>` +
+      `<div class="meta" style="margin-top:3px">2,700 + ${fmt(day.ex || 0)} − ${fmt(day.eaten)} = ${fmt(v)}${day.exDetail ? "<br>" + day.exDetail : ""}</div>` +
+      `<div class="chart-foot" style="margin-top:11px">${chips}</div>` +
+      (day.note ? `<div class="meta" style="margin-top:9px">note: ${day.note}</div>` : "") +
+      `<div class="meta" style="margin-top:9px">cycle through this day: <b>${fmt(cycTotal)}</b> of 7,000</div>` + wLine;
+  } else if (dateStr <= TODAY_ISO) {
+    host.innerHTML = head +
+      `<div class="meta" style="margin-top:11px">no log on file for this day.</div>` +
+      `<div class="btnrow" style="margin-top:11px"><button class="btn-ghost" id="d-log" style="flex:0 1 auto">log this day</button></div>` + wLine;
+  } else {
+    const aw = allWeights(); const lastW = aw[aw.length - 1];
+    const paperPace = B.cycles.length ? B.cycles.reduce((s, c) => s + c.total, 0) / B.cycles.length / B.profile.kcalPerLb : 2;
+    const proj = lastW.lb - paperPace * daysBetween(lastW.d, dateStr) / 7;
+    const cyc = currentCycle();
+    const inThisCycle = iso(start) === iso(cyc.start);
+    host.innerHTML = head +
+      `<div class="meta" style="margin-top:11px">nothing yet, this day is still ahead of you.</div>` +
+      `<div class="meta" style="margin-top:9px">projected scale around <b>${fmt1(Math.max(proj, B.profile.goalWeight))} lb</b> at your ${fmt1(paperPace)}/wk paper pace${proj <= B.profile.goalWeight ? " · that is past 225. hold the line" : ""}</div>` +
+      (inThisCycle && cyc.daysLeft > 0 ? `<div class="meta" style="margin-top:9px">this cycle needs <b>${fmt(cyc.avgNeeded)}</b>/day from here to close at 7,000.</div>` : "") + wLine;
+  }
+  const we = $("d-wedit"); if (we) we.addEventListener("click", (e) => { e.preventDefault(); openWeighIn(dateStr); });
+  const dl = $("d-log"); if (dl) dl.addEventListener("click", () => {
+    $("f-date").value = dateStr; switchTab("today");
+    setTimeout(() => { $("f-eaten").scrollIntoView({ block: "center", behavior: "smooth" }); $("f-eaten").focus(); }, 60);
+  });
+}
+$("d-prev").addEventListener("click", () => renderDay(iso(addDays(parse(DAY_CUR), -1))));
+$("d-next").addEventListener("click", () => renderDay(iso(addDays(parse(DAY_CUR), 1))));
+$("d-today").addEventListener("click", () => renderDay(TODAY_ISO));
+$("d-date").addEventListener("change", () => { if ($("d-date").value) renderDay($("d-date").value); });
+
+function renderAll() { renderTop(); renderToday(); renderWeightChart(); renderCycleChart(); renderMacros(); renderFlush(); renderPvs(); renderChat(); renderDay(DAY_CUR); }
 
 function toast(msg) { const t = $("toast"); t.textContent = msg; t.classList.add("on"); clearTimeout(t._t); t._t = setTimeout(() => t.classList.remove("on"), 3200); }
 
