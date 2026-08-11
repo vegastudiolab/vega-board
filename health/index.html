@@ -1,0 +1,907 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#FFFFFF">
+<title>vega health · the road to 225</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* vega health · "vega paper" skin: white base, mauve/peach dawn wash, grey ink.
+   charles's direction 2026-08-10. cousin of the vega document brand
+   (dusty rose #EAD1D1 · gold-tan #A88049), one committed light world. */
+:root {
+  --bg: #FFFFFF;
+  --font: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  --ink: #37333D;
+  --muted: #6E6975;
+  --faint: #9B95A1;
+  --hairline: #E8E2E6;
+  --card: #FFFFFF;
+  --panel: #F7F3F4;
+  --mauve: #A96F8E;
+  --mauve-deep: #8D5A75;
+  --peach: #E8A87C;
+  --tan: #A88049;
+  --good: #0E9F6E; --warn: #A16207; --bad: #DC2626;
+  --grid-line: rgba(60,50,70,0.10);
+  --shadow: 0 10px 30px rgba(90,60,80,0.08);
+  color-scheme: light;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+body { font-family: var(--font); color: var(--ink); background: var(--bg); min-height: 100vh; -webkit-font-smoothing: antialiased; }
+body::before { content: ""; position: fixed; inset: 0; z-index: -1; background:
+  radial-gradient(ellipse 130% 60% at 50% -10%, rgba(200,138,171,0.38) 0%, rgba(232,168,124,0.28) 40%, rgba(246,224,205,0.14) 64%, rgba(255,255,255,0) 84%),
+  radial-gradient(ellipse 90% 40% at 8% 108%, rgba(160,150,165,0.14) 0%, rgba(255,255,255,0) 70%); }
+.wrap { max-width: 560px; margin: 0 auto; padding: max(22px, env(safe-area-inset-top)) 16px 70px; display: flex; flex-direction: column; gap: 12px; }
+.brand { font-size: 24px; font-weight: 800; letter-spacing: -0.6px; color: var(--ink); }
+.brand span { color: var(--muted); font-weight: 600; font-size: 15px; }
+.sub { color: var(--muted); font-size: 12.5px; font-weight: 500; margin-top: 4px; }
+.chips { display: flex; gap: 7px; flex-wrap: wrap; margin-top: 10px; }
+.chip { background: rgba(255,255,255,0.72); border: 1px solid var(--hairline); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border-radius: 100px; padding: 6px 12px; font-size: 11.5px; font-weight: 600; color: var(--muted); }
+.chip b { font-weight: 800; color: var(--ink); }
+.card { background: var(--card); border: 1px solid var(--hairline); border-radius: 16px; box-shadow: var(--shadow); padding: 16px; }
+.reveal { opacity: 0; transform: translateY(8px); animation: rise 500ms ease-out forwards; }
+@keyframes rise { to { opacity: 1; transform: none; } }
+@keyframes breathe { 0%,100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.5); opacity: 0.5; } }
+@keyframes spin { to { transform: rotate(360deg); } }
+h2 { font-size: 11.5px; font-weight: 800; letter-spacing: 1.4px; color: var(--tan); margin-bottom: 12px; }
+.k { font-size: 11px; font-weight: 700; color: var(--muted); }
+.meta { font-size: 12px; color: var(--faint); font-weight: 500; line-height: 1.55; }
+.meta b { color: var(--muted); font-weight: 700; }
+.num { font-variant-numeric: tabular-nums; }
+.coach { display: flex; gap: 12px; align-items: flex-start; font-size: 14px; font-weight: 600; line-height: 1.55; color: var(--ink); }
+.coach .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--mauve); flex: 0 0 auto; margin-top: 6px; animation: breathe 2.6s ease-in-out infinite; }
+.scale-big { font-size: 52px; font-weight: 800; letter-spacing: -2px; line-height: 1; margin: 6px 0 2px; color: var(--ink); }
+.scale-big small { font-size: 20px; font-weight: 600; color: var(--muted); letter-spacing: 0; }
+.bar-track { height: 7px; border-radius: 100px; background: #EDE7EA; margin: 12px 0 7px; overflow: hidden; }
+.bar-fill { height: 100%; border-radius: 100px; background: linear-gradient(90deg, var(--mauve), var(--peach)); width: 0; transition: width 1000ms ease-out; }
+.hero-split { display: flex; gap: 16px; align-items: center; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--hairline); }
+.ring { width: 86px; height: 86px; flex: 0 0 auto; }
+.ring svg { transform: rotate(-90deg); }
+.ring .bg { stroke: #EDE7EA; }
+.ring .fg { stroke: var(--mauve); stroke-linecap: round; transition: stroke-dashoffset 1100ms ease-out; }
+.ring text { transform: rotate(90deg); transform-origin: center; fill: var(--ink); font-family: var(--font); }
+.read { font-size: 14px; font-weight: 600; line-height: 1.7; color: var(--ink); }
+.fields { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+.field label { display: block; font-size: 10.5px; font-weight: 700; color: var(--faint); letter-spacing: 0.5px; margin-bottom: 4px; }
+.field input { width: 100%; background: #FFFFFF; border: 1px solid #DCD4DA; border-radius: 10px; color: var(--ink); font-family: var(--font); font-size: 16px; font-weight: 700; padding: 10px 11px; outline: none; font-variant-numeric: tabular-nums; }
+.field input:focus { border-color: var(--mauve); }
+.field input::placeholder { color: #B9B2BE; font-weight: 600; }
+details.more { margin-top: 9px; }
+details.more summary { font-size: 12px; font-weight: 700; color: var(--faint); padding: 3px 1px; cursor: pointer; list-style: none; }
+details.more summary::before { content: "+ "; }
+details.more[open] summary::before { content: "− "; }
+details.more .fields { margin-top: 9px; }
+.formula { font-size: 14px; font-weight: 700; margin: 12px 0; padding: 12px 14px; background: var(--panel); border-radius: 12px; font-variant-numeric: tabular-nums; line-height: 1.5; color: var(--ink); }
+.formula span { color: var(--muted); font-weight: 600; }
+.btnrow { display: flex; gap: 9px; flex-wrap: wrap; }
+button { font-family: var(--font); font-weight: 700; font-size: 14px; cursor: pointer; border-radius: 100px; padding: 12px 20px; border: 1px solid transparent; transition: all 400ms ease-out; }
+button:disabled { opacity: 0.5; }
+.btn-primary { background: #2C2933; color: #FFFFFF; }
+.btn-primary:not(:disabled):active { background: var(--mauve-deep); }
+.btn-ghost { background: #FFFFFF; color: var(--ink); border-color: #DCD4DA; }
+.hint { font-size: 11.5px; color: var(--faint); font-weight: 600; margin-top: 10px; line-height: 1.5; }
+.toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%) translateY(80px); background: #2C2933; color: #FFFFFF; font-size: 12.5px; font-weight: 600; border-radius: 100px; padding: 10px 18px; transition: transform 350ms ease-out; z-index: 60; max-width: 88vw; text-align: center; box-shadow: 0 10px 26px rgba(40,30,40,0.35); }
+.toast.on { transform: translateX(-50%) translateY(0); }
+.panel { background: var(--panel); border-radius: 13px; padding: 10px 8px 6px; }
+.chart-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; }
+.toggles { display: flex; gap: 5px; }
+.tog { padding: 6px 12px; font-size: 11.5px; flex: 0 0 auto; }
+.tog.on { background: #2C2933; color: #FFFFFF; border-color: transparent; }
+svg text { font-family: var(--font); }
+.axis { fill: var(--faint); font-size: 9.5px; font-weight: 600; }
+.dlabel { fill: var(--ink); font-size: 9.5px; font-weight: 700; }
+.detail { margin-top: 9px; min-height: 34px; background: var(--panel); border-radius: 11px; padding: 9px 12px; font-size: 12px; font-weight: 600; line-height: 1.5; color: var(--muted); }
+.detail b { color: var(--ink); }
+.chart-foot { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+.mini-chip { background: var(--panel); border: 1px solid var(--hairline); border-radius: 100px; padding: 5px 11px; font-size: 10.5px; font-weight: 600; color: var(--muted); }
+.mini-chip b { color: var(--ink); font-weight: 800; }
+.macro-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+.macro { background: var(--panel); border-radius: 13px; padding: 12px; }
+.macro .name { font-size: 10.5px; font-weight: 800; letter-spacing: 0.7px; color: var(--tan); }
+.macro .val { font-size: 22px; font-weight: 800; margin: 3px 0 2px; font-variant-numeric: tabular-nums; color: var(--ink); }
+.macro .val small { font-size: 12px; font-weight: 600; color: var(--muted); }
+.grade { display: inline-block; border-radius: 100px; padding: 2px 9px; font-size: 10.5px; font-weight: 800; margin: 3px 0 7px; border: 1px solid transparent; }
+.g-good { color: var(--good); background: rgba(14,159,110,0.10); border-color: rgba(14,159,110,0.30); }
+.g-neutral { color: var(--muted); background: rgba(110,105,117,0.08); border-color: rgba(110,105,117,0.24); }
+.g-warn { color: var(--warn); background: rgba(161,98,7,0.10); border-color: rgba(161,98,7,0.30); }
+.g-bad { color: var(--bad); background: rgba(220,38,38,0.08); border-color: rgba(220,38,38,0.28); }
+.macro .avg { font-size: 10.5px; color: var(--faint); font-weight: 600; margin-top: 5px; }
+.insight { font-size: 12.5px; color: var(--muted); font-weight: 600; line-height: 1.6; margin-top: 11px; }
+.phases { display: flex; gap: 5px; flex-wrap: wrap; margin-bottom: 12px; }
+.phase { font-size: 10.5px; font-weight: 700; padding: 5px 10px; border-radius: 100px; background: var(--panel); color: var(--faint); border: 1px solid var(--hairline); }
+.phase.cur { background: #2C2933; color: #FFFFFF; border-color: transparent; }
+.meter-track { position: relative; height: 11px; border-radius: 100px; background: linear-gradient(90deg, rgba(155,149,161,0.18) 0 25%, rgba(155,149,161,0.30) 25% 50%, rgba(161,98,7,0.28) 50% 75%, rgba(220,38,38,0.26) 75% 100%); margin: 16px 0 5px; }
+.meter-marker { position: absolute; top: -7px; width: 25px; height: 25px; border-radius: 50%; background: #2C2933; color: #FFFFFF; font-size: 9.5px; font-weight: 800; display: flex; align-items: center; justify-content: center; transform: translateX(-12px); box-shadow: 0 3px 10px rgba(40,30,40,0.3); transition: left 1000ms ease-out; }
+.meter-zones { display: flex; justify-content: space-between; font-size: 10px; font-weight: 700; color: var(--faint); margin-bottom: 12px; }
+.meter-zones .cur { color: var(--ink); }
+.verdict { font-size: 13px; font-weight: 600; line-height: 1.65; color: var(--ink); }
+.verdict b { color: var(--ink); }
+.factors { display: flex; flex-direction: column; gap: 6px; margin-top: 11px; }
+.factors .f { display: flex; justify-content: space-between; gap: 8px; background: var(--panel); padding: 8px 11px; border-radius: 10px; font-size: 12px; font-weight: 600; color: var(--muted); }
+.factors .f b { color: var(--ink); }
+.pvs-label { font-size: 11.5px; font-weight: 700; color: var(--muted); margin: 10px 0 6px; }
+.pvs-bar { height: 28px; border-radius: 8px; display: flex; align-items: center; padding: 0 11px; font-weight: 800; font-size: 13px; font-variant-numeric: tabular-nums; width: 0; transition: width 1000ms ease-out; white-space: nowrap; }
+.pvs-paper { background: #2C2933; color: #FFFFFF; }
+.pvs-scale { border: 2px dashed var(--mauve); color: var(--ink); }
+.pvs-note { font-size: 12.5px; color: var(--muted); font-weight: 600; line-height: 1.6; margin-top: 11px; }
+footer { color: var(--faint); font-size: 11.5px; font-weight: 500; line-height: 1.7; padding: 4px 4px 0; }
+footer b { color: var(--muted); }
+
+/* upload */
+.dropzone { border: 2px dashed #D3C7CF; border-radius: 13px; padding: 18px 14px; text-align: center; font-size: 13px; font-weight: 700; color: var(--muted); cursor: pointer; background: linear-gradient(180deg, rgba(200,138,171,0.06), rgba(232,168,124,0.06)); transition: border-color 400ms ease-out; }
+.dropzone:active { border-color: var(--mauve); }
+.thumbs { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+.thumb { position: relative; width: 62px; height: 62px; border-radius: 10px; overflow: hidden; border: 1px solid var(--hairline); }
+.thumb img { width: 100%; height: 100%; object-fit: cover; }
+.thumb .rm { position: absolute; top: 2px; right: 2px; width: 20px; height: 20px; border-radius: 50%; background: rgba(44,41,51,0.8); color: #fff; border: none; font-size: 11px; line-height: 1; padding: 0; }
+.runstat { display: none; align-items: center; gap: 10px; margin-top: 12px; font-size: 13px; font-weight: 600; color: var(--muted); }
+.runstat.on { display: flex; }
+.spinner { width: 16px; height: 16px; border: 2.5px solid #E4DCE1; border-top-color: var(--mauve); border-radius: 50%; animation: spin 800ms linear infinite; flex: 0 0 auto; }
+.report { display: none; margin-top: 12px; }
+.report.on { display: block; }
+.report pre { background: var(--panel); border-radius: 12px; padding: 13px 14px; font-family: var(--font); font-size: 13px; font-weight: 600; line-height: 1.65; white-space: pre-wrap; font-variant-numeric: tabular-nums; color: var(--ink); }
+.report .readline { margin-top: 10px; font-size: 13.5px; font-weight: 600; line-height: 1.65; color: var(--ink); }
+.report .flagline { margin-top: 8px; font-size: 12px; font-weight: 700; color: var(--warn); line-height: 1.5; }
+
+/* lock screen */
+#lock { position: fixed; inset: 0; z-index: 50; display: none; align-items: center; justify-content: center; padding: 24px; background: rgba(255,255,255,0.66); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); }
+#lock.on { display: flex; }
+.lockcard { width: 100%; max-width: 380px; }
+.lockerr { color: var(--bad); font-size: 12.5px; font-weight: 700; margin-top: 9px; min-height: 16px; }
+
+/* tabs */
+.pane { display: none; flex-direction: column; gap: 12px; }
+.pane.on { display: flex; }
+.tabbar { position: fixed; bottom: 0; left: 0; right: 0; z-index: 40; display: flex; justify-content: center; gap: 4px; padding: 8px 14px calc(8px + env(safe-area-inset-bottom)); background: rgba(255,255,255,0.82); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border-top: 1px solid var(--hairline); }
+.tabbtn { flex: 1; max-width: 130px; border: none; background: none; color: var(--faint); font-family: var(--font); font-size: 11.5px; font-weight: 800; letter-spacing: 0.6px; padding: 9px 6px; border-radius: 100px; }
+.tabbtn.on { background: #2C2933; color: #FFFFFF; }
+
+/* today status */
+.today-big { font-size: 44px; font-weight: 800; letter-spacing: -1.6px; line-height: 1; margin: 6px 0 2px; color: var(--ink); }
+.today-big small { font-size: 17px; font-weight: 600; color: var(--muted); letter-spacing: 0; }
+
+/* ask claude */
+.chatlist { display: flex; flex-direction: column; gap: 8px; margin-bottom: 11px; }
+.msg { max-width: 88%; border-radius: 14px; padding: 10px 13px; font-size: 13.5px; font-weight: 600; line-height: 1.6; white-space: pre-wrap; }
+.msg.me { align-self: flex-end; background: #2C2933; color: #FFFFFF; border-bottom-right-radius: 5px; }
+.msg.ai { align-self: flex-start; background: var(--panel); color: var(--ink); border-bottom-left-radius: 5px; }
+.msg.thinking { color: var(--muted); display: flex; align-items: center; gap: 9px; }
+.chatrow { display: flex; gap: 8px; }
+.chatrow input { flex: 1; background: #FFFFFF; border: 1px solid #DCD4DA; border-radius: 100px; color: var(--ink); font-family: var(--font); font-size: 14px; font-weight: 600; padding: 11px 16px; outline: none; }
+.chatrow input:focus { border-color: var(--mauve); }
+.chatrow button { flex: 0 0 auto; }
+.suggest { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+.suggest button { padding: 7px 12px; font-size: 11.5px; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  .reveal { opacity: 1; transform: none; }
+}
+</style>
+</head>
+<body>
+
+<div id="lock">
+  <div class="card lockcard">
+    <div class="brand">vega health</div>
+    <div class="sub">your record is locked. sign in like the board.</div>
+    <div class="field" style="margin-top:10px"><label>email</label><input id="l-email" type="email" value="ceej@vega.earth" autocomplete="username"></div>
+    <div class="field" style="margin-top:10px"><label>password</label><input id="l-pass" type="password" autocomplete="current-password"></div>
+    <div class="btnrow" style="margin-top:12px"><button class="btn-primary" id="l-go" style="flex:1">sign in</button></div>
+    <div class="lockerr" id="lockerr"></div>
+  </div>
+</div>
+
+<div class="wrap" id="app" style="display:none">
+  <header style="padding: 2px 4px 0;">
+    <div class="brand">vega health <span>· the road to 225</span></div>
+    <div class="sub" id="greet"></div>
+    <div class="chips" id="headchips"></div>
+  </header>
+
+  <div class="pane on" id="pane-today">
+
+  <div class="card coach reveal" style="animation-delay:40ms"><div class="dot"></div><div id="coachtext"></div></div>
+
+  <div class="card reveal" style="animation-delay:70ms">
+    <div class="k" id="t-title">today</div>
+    <div class="today-big num" id="t-big">·</div>
+    <div class="meta" id="t-meta"></div>
+  </div>
+
+  <div class="card reveal" style="animation-delay:100ms">
+    <div class="k" id="scalek"></div>
+    <div class="scale-big num" id="scalebig">0<small> lb</small></div>
+    <div class="meta" id="scalemeta"></div>
+    <div class="bar-track"><div class="bar-fill" id="pbar"></div></div>
+    <div class="meta" id="pmeta"></div>
+    <div class="hero-split">
+      <div class="ring"><svg viewBox="0 0 86 86" width="86" height="86" role="img" aria-label="cycle ring">
+        <circle class="bg" cx="43" cy="43" r="37" fill="none" stroke-width="6.5"/>
+        <circle class="fg" id="ringfg" cx="43" cy="43" r="37" fill="none" stroke-width="6.5"/>
+        <text x="43" y="41" text-anchor="middle" font-size="13.5" font-weight="800" id="ringnum"></text>
+        <text x="43" y="55" text-anchor="middle" font-size="8" font-weight="600" opacity="0.55">of 7k</text>
+      </svg></div>
+      <div class="meta" id="cyclemeta" style="font-size:12.5px"></div>
+    </div>
+  </div>
+
+  <div class="card reveal" style="animation-delay:130ms">
+    <h2>log today · straight from your screenshots</h2>
+    <div class="dropzone" id="dz">tap to pick tonight's screenshots<br><span style="font-weight:600;font-size:11.5px;color:var(--faint)">mfp diary · nutrition · exercise · scale</span></div>
+    <input id="file" type="file" accept="image/*" multiple style="display:none">
+    <div class="thumbs" id="thumbs"></div>
+    <div class="fields" style="margin-top:10px">
+      <div class="field"><label>day these belong to</label><input id="u-date" type="date"></div>
+      <div class="field"><label>&nbsp;</label><button class="btn-primary" id="run" style="width:100%" disabled>run the math</button></div>
+    </div>
+    <div class="runstat" id="runstat"><div class="spinner"></div><span id="runmsg">claude is reading your screenshots…</span></div>
+    <div class="report" id="reportbox">
+      <pre id="reporttext"></pre>
+      <div class="readline" id="readtextline"></div>
+      <div class="flagline" id="flagline"></div>
+    </div>
+    <div class="hint">the numbers get extracted by claude, the math runs in code with your locked formulas, and the record updates everywhere the moment it lands. originals are stored in your private vault.</div>
+  </div>
+
+  <div class="card reveal" style="animation-delay:160ms">
+    <h2>quick math · type it instead</h2>
+    <div class="fields">
+      <div class="field"><label>calories eaten</label><input id="f-eaten" type="number" inputmode="numeric" placeholder="1,900"></div>
+      <div class="field"><label>exercise cal</label><input id="f-ex" type="number" inputmode="numeric" placeholder="incline + walk"></div>
+      <div class="field"><label>weight lb</label><input id="f-wt" type="number" step="0.1" inputmode="decimal" placeholder="morning"></div>
+      <div class="field"><label>date</label><input id="f-date" type="date"></div>
+    </div>
+    <details class="more"><summary>macros</summary>
+      <div class="fields">
+        <div class="field"><label>protein g</label><input id="f-p" type="number" inputmode="numeric"></div>
+        <div class="field"><label>carbs g</label><input id="f-c" type="number" inputmode="numeric"></div>
+        <div class="field"><label>fiber g</label><input id="f-fb" type="number" inputmode="numeric"></div>
+        <div class="field"><label>fat g</label><input id="f-f" type="number" inputmode="numeric"></div>
+        <div class="field"><label>sodium mg</label><input id="f-na" type="number" inputmode="numeric"></div>
+      </div>
+    </details>
+    <div class="formula" id="formula"></div>
+    <div class="btnrow"><button class="btn-primary" id="save" style="flex:1">bank it to the record</button></div>
+    <div class="hint">typed entries write straight into the cloud record, raw inputs only, math recomputed everywhere.</div>
+  </div>
+
+  <div class="card reveal" style="animation-delay:190ms">
+    <h2 id="macrohead">macro report</h2>
+    <div class="macro-grid" id="macros"></div>
+    <div class="insight" id="macroinsight"></div>
+  </div>
+
+  </div>
+
+  <div class="pane" id="pane-trends">
+
+  <div class="card reveal" style="animation-delay:40ms">
+    <div class="chart-head">
+      <h2 style="margin:0">the journey</h2>
+      <div class="toggles">
+        <button class="btn-ghost tog on" data-range="30">30d</button>
+        <button class="btn-ghost tog" data-range="90">90d</button>
+        <button class="btn-ghost tog" data-range="all">all</button>
+      </div>
+    </div>
+    <div class="panel"><div id="weightchart"></div></div>
+    <div class="detail" id="wdetail">tap the chart to inspect a weigh-in</div>
+    <div class="chart-foot" id="weightfoot"></div>
+  </div>
+
+  <div class="card reveal" style="animation-delay:300ms">
+    <h2>this cycle · mon to sun</h2>
+    <div class="panel"><div id="cyclechart"></div></div>
+    <div class="detail" id="cdetail">tap a day for the math</div>
+    <div class="chart-foot" id="cyclefoot"></div>
+  </div>
+
+  <div class="card reveal" style="animation-delay:120ms">
+    <h2 id="pvshead">paper vs scale</h2>
+    <div class="pvs-label">banked on paper (deficits ÷ 3,500)</div><div class="pvs-bar pvs-paper num" id="pvs1"></div>
+    <div class="pvs-label">shown on the scale</div><div class="pvs-bar pvs-scale num" id="pvs2"></div>
+    <div class="pvs-note" id="pvsnote"></div>
+  </div>
+
+  </div>
+
+  <div class="pane" id="pane-flush">
+
+  <div class="card reveal" style="animation-delay:40ms">
+    <h2>flush watch</h2>
+    <div class="phases" id="phases"></div>
+    <div class="meter-track"><div class="meter-marker" id="meter">0</div></div>
+    <div class="meter-zones" id="zones"><span>dry</span><span>normal</span><span>loaded</span><span>heavy</span></div>
+    <div class="verdict" id="verdict"></div>
+    <div class="factors" id="factors"></div>
+  </div>
+
+  </div>
+
+  <div class="pane" id="pane-ask">
+
+  <div class="card reveal" style="animation-delay:40ms">
+    <h2 id="readhead">claude's read</h2>
+    <div class="read" id="readtext"></div>
+  </div>
+
+  <div class="card reveal" style="animation-delay:80ms">
+    <h2>ask about your data</h2>
+    <div class="chatlist" id="chatlist"></div>
+    <div class="chatrow">
+      <input id="chat-q" placeholder="am i behind this week?" autocomplete="off" enterkeyhint="send">
+      <button class="btn-primary" id="chat-send">ask</button>
+    </div>
+    <div class="suggest" id="suggest"></div>
+    <div class="hint">answers come from your live record, computed with your locked formulas in the backend. nothing here changes the record.</div>
+  </div>
+
+  </div>
+
+  <footer id="stamp"></footer>
+</div>
+
+<div class="tabbar" id="tabbar">
+  <button class="tabbtn on" data-pane="today">today</button>
+  <button class="tabbtn" data-pane="trends">trends</button>
+  <button class="tabbtn" data-pane="flush">flush</button>
+  <button class="tabbtn" data-pane="ask">ask</button>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+"use strict";
+/* ===== cloud (same project + session as the board; row = health) ===== */
+const CLOUD = { url: "https://awwgarlwxqvbcrpmvduo.supabase.co", anonKey: "sb_publishable_ltkVV5xeHiJk8KHLPzA3hA_tyPOBYsg", table: "vega_state", id: "health" };
+const SS_KEY = "vega_session"; // shared with the board: one sign-in covers both
+const $ = (id) => document.getElementById(id);
+
+/* chart ink for the light skin (kept out of css so svg builders stay explicit) */
+const INK = {
+  line: "#37333D", daily: "#C9C2CC", dot: "#B8B0BC",
+  approxFill: "#FFFFFF", approxStroke: "#9B95A1",
+  goal: "#A96F8E", band: "rgba(232,168,124,0.26)",
+  bar: "#37333D", ghost: "#C4BBC6", pace: "#8D8693",
+  spark: "#B8B0BC", target: "#8D8693", pulse: "#A96F8E",
+  zero: "rgba(60,50,70,0.28)", cross: "rgba(60,50,70,0.30)"
+};
+
+let SESSION = (() => { try { return JSON.parse(localStorage.getItem(SS_KEY) || "null"); } catch (_) { return null; } })();
+function saveSession(s) { SESSION = s; try { if (s) localStorage.setItem(SS_KEY, JSON.stringify(s)); else localStorage.removeItem(SS_KEY); } catch (_) {} }
+async function signIn(email, pass) {
+  const r = await fetch(CLOUD.url + "/auth/v1/token?grant_type=password", { method: "POST", headers: { apikey: CLOUD.anonKey, "Content-Type": "application/json" }, body: JSON.stringify({ email, password: pass }) });
+  const d = await r.json(); if (!r.ok || !d.access_token) throw new Error(d.error_description || d.msg || "login failed");
+  saveSession(d);
+}
+async function refreshSession() {
+  if (!SESSION || !SESSION.refresh_token) return false;
+  try {
+    const r = await fetch(CLOUD.url + "/auth/v1/token?grant_type=refresh_token", { method: "POST", headers: { apikey: CLOUD.anonKey, "Content-Type": "application/json" }, body: JSON.stringify({ refresh_token: SESSION.refresh_token }) });
+    const d = await r.json(); if (!r.ok || !d.access_token) { saveSession(null); return false; }
+    saveSession(d); return true;
+  } catch (_) { return false; }
+}
+const CH = () => ({ apikey: CLOUD.anonKey, Authorization: "Bearer " + (SESSION && SESSION.access_token ? SESSION.access_token : CLOUD.anonKey) });
+async function authedFetch(url, opts = {}, retry = true) {
+  const r = await fetch(url, { ...opts, headers: { ...(opts.headers || {}), ...CH() } });
+  if (r.status === 401 && retry && (await refreshSession())) return authedFetch(url, opts, false);
+  return r;
+}
+
+let B = null, REV = null, PREVIEW = false;
+async function cloudPull() {
+  const r = await authedFetch(`${CLOUD.url}/rest/v1/${CLOUD.table}?id=eq.${CLOUD.id}&select=data,updated_at`);
+  if (r.status === 401) throw new Error("locked");
+  const rows = await r.json();
+  if (!Array.isArray(rows) || !rows[0]) throw new Error("no health record yet. tell claude to seed it.");
+  B = rows[0].data; REV = rows[0].updated_at;
+}
+async function cloudWrite(mutate) {
+  if (PREVIEW) throw new Error("preview mode: writes are off");
+  for (let attempt = 0; attempt < 4; attempt++) {
+    await cloudPull();
+    mutate(B);
+    B.updated = new Date().toISOString().slice(0, 10);
+    const w = await authedFetch(`${CLOUD.url}/rest/v1/${CLOUD.table}?id=eq.${CLOUD.id}&updated_at=eq.${encodeURIComponent(REV)}`, {
+      method: "PATCH", headers: { "Content-Type": "application/json", Prefer: "return=representation" },
+      body: JSON.stringify({ data: B, updated_at: new Date().toISOString() }),
+    });
+    if (w.ok && (await w.json()).length > 0) return true;
+  }
+  throw new Error("the record kept changing mid-write. try again.");
+}
+
+/* ===== shared helpers + his locked formulas (display copy; the function is the writer of record) ===== */
+const parse = (s) => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); };
+const iso = (dt) => `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}-${String(dt.getDate()).padStart(2, "0")}`;
+const addDays = (dt, n) => { const c = new Date(dt); c.setDate(c.getDate() + n); return c; };
+const monday = (dt) => addDays(dt, -((dt.getDay() + 6) % 7));
+const daysBetween = (a, b) => Math.round((parse(b) - parse(a)) / 864e5);
+const MON = ["jan","feb","mar","apr","may","jun","jul","aug","sep","oct","nov","dec"];
+const DOWS = ["sun","mon","tue","wed","thu","fri","sat"];
+const pretty = (s) => { const d = parse(s); return `${MON[d.getMonth()]} ${d.getDate()}`; };
+const prettyDow = (s) => { const d = parse(s); return `${DOWS[d.getDay()]} ${MON[d.getMonth()]} ${d.getDate()}`; };
+const fmt = (n) => Math.round(n).toLocaleString("en-US");
+const fmt1 = (n) => (Math.round(n * 10) / 10).toFixed(1);
+const svgEl = (tag, attrs, parent) => { const e = document.createElementNS("http://www.w3.org/2000/svg", tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; };
+const TODAY = new Date(); TODAY.setHours(0, 0, 0, 0);
+const TODAY_ISO = iso(TODAY);
+const deficit = (day) => B.profile.maintenance + (day.ex || 0) - day.eaten;
+const GRADES = {
+  p:  { label: "protein", unit: "g",  fn: v => v>=220?["A+","dialed","good"]:v>=200?["A","strong","good"]:v>=180?["B","solid","neutral"]:v>=160?["C","light","warn"]:["D","low","bad"], target: "goal 220g" },
+  c:  { label: "carbs",   unit: "g",  fn: v => v<=80?["A","dialed","good"]:v<=100?["B","controlled","neutral"]:v<=125?["C","loose","warn"]:["D","high","bad"], target: "under 100g" },
+  fb: { label: "fiber",   unit: "g",  fn: v => v>=38?["A","dialed","good"]:v>=30?["B","good","neutral"]:v>=20?["C","thin","warn"]:["D","low","bad"], target: "goal 38g" },
+  f:  { label: "fat",     unit: "g",  fn: v => v<=65?["A","clean","good"]:v<=80?["B","ok","neutral"]:v<=95?["C","high","warn"]:["D","heavy","bad"], target: "under 80g" },
+  na: { label: "sodium",  unit: "mg", fn: v => v<2500?["A","clean","good"]:v<3200?["B","ok","neutral"]:v<4200?["C","high","warn"]:["D","heavy","bad"], target: "under 3,200" }
+};
+const allDays = () => [...B.days].sort((a, b) => a.d.localeCompare(b.d));
+const allWeights = () => [...B.weights].sort((a, b) => a.d.localeCompare(b.d));
+function currentCycle() {
+  const start = monday(TODAY), end = addDays(start, 6);
+  const days = allDays().filter(x => parse(x.d) >= start && parse(x.d) <= end);
+  const total = days.reduce((s, x) => s + deficit(x), 0);
+  const dayIdx = (TODAY.getDay() + 6) % 7;
+  const last = days[days.length - 1];
+  const lastIdx = last ? (parse(last.d).getDay() + 6) % 7 : -1;
+  const daysLeft = 6 - lastIdx;
+  return { start, end, days, total, dayIdx, daysLeft, remaining: Math.max(0, B.profile.weeklyGoal - total), avgNeeded: daysLeft > 0 ? Math.max(0, B.profile.weeklyGoal - total) / daysLeft : 0 };
+}
+function rolling(pts) { return pts.map(pt => { const t = parse(pt.d); const win = pts.filter(q => { const dt = (t - parse(q.d)) / 864e5; return dt >= 0 && dt < 7; }); return { d: pt.d, lb: win.reduce((s, q) => s + q.lb, 0) / win.length }; }); }
+function waterScore() {
+  const logs = allDays(); const n = logs.length;
+  const L1 = logs[n-1], L2 = logs[n-2], L3 = logs[n-3];
+  const factors = []; let score = 0;
+  const add = (pts, label) => { score += pts; factors.push({ pts, label }); };
+  if (L1) { const na = L1.na || 0;
+    if (na >= 4500) add(30, `sodium ${fmt(na)}mg on the last log`);
+    else if (na >= 3800) add(22, `sodium ${fmt(na)}mg on the last log`);
+    else if (na >= 3200) add(12, `sodium ${fmt(na)}mg on the last log`);
+    if ((L1.c || 0) >= 125) add(15, `carbs ${L1.c}g refilled glycogen`);
+    else if ((L1.c || 0) >= 100) add(8, `carbs ${L1.c}g, some glycogen refill`);
+    if ((L1.ex || 0) >= 600) add(8, "big training day, muscles hold repair water"); }
+  if (L2 && (L2.na || 0) >= 4200) add(15, `sodium ${fmt(L2.na)}mg the log before`);
+  else if (L2 && (L2.na || 0) >= 3200) add(8, `sodium ${fmt(L2.na)}mg the log before`);
+  if (L3 && (L3.na || 0) >= 4200) add(8, `sodium ${fmt(L3.na)}mg two logs back`);
+  const fbs = [L1, L2, L3].filter(Boolean).map(x => x.fb).filter(v => v != null);
+  if (fbs.length) { const avg = fbs.reduce((s, v) => s + v, 0) / fbs.length;
+    if (avg < 15) add(15, `fiber averaging ${Math.round(avg)}g, digestion slow`);
+    else if (avg < 25) add(8, `fiber averaging ${Math.round(avg)}g, a little slow`); }
+  const cyc = B.cycles[B.cycles.length - 1];
+  if (cyc && cyc.total >= B.profile.weeklyGoal) add(10, `real deficit banked (${fmt(cyc.total)} last cycle)`);
+  return { score: Math.min(100, score), factors };
+}
+function detectPhase() {
+  const w = allWeights(); const last = w[w.length - 1], prev = w[w.length - 2];
+  if (!last || !prev) return 0;
+  const min = Math.min(...w.map(x => x.lb));
+  if (last.lb <= min + 0.05) return 4;
+  if (prev.lb - last.lb > 1.5) return 3;
+  const cyc = B.cycles[B.cycles.length - 1];
+  const banked = cyc && cyc.total >= 0.8 * B.profile.weeklyGoal;
+  if (last.lb >= prev.lb && banked) return 2;
+  if (Math.abs(last.lb - prev.lb) < 0.7) return 1;
+  return 0;
+}
+const PHASES = ["banking","stall","holding water","flush","new low","rebound","new normal"];
+
+/* ===== renders ===== */
+function renderTop() {
+  const h = new Date().getHours();
+  const part = h < 12 ? "morning" : h < 18 ? "afternoon" : "evening";
+  $("greet").textContent = `${part}, ceej · ${prettyDow(TODAY_ISO)} · day ${daysBetween(B.profile.startDate, TODAY_ISO) + 1} of the cut`;
+  const cyc = currentCycle();
+  $("headchips").innerHTML = `<span class="chip">cycle day <b>${cyc.dayIdx + 1} of 7</b></span><span class="chip num"><b>${fmt(cyc.total)}</b> / 7,000 banked</span><span class="chip">${PREVIEW ? "preview" : "live record"}</span>`;
+  const w = allWeights(); const lastW = w[w.length - 1], prevW = w[w.length - 2];
+  const logs = allDays(); const recent = logs.slice(-3);
+  const naHot = recent.filter(x => (x.na || 0) >= 3800).length;
+  const fbs = recent.map(x => x.fb).filter(v => v != null);
+  const fbAvg = fbs.length ? fbs.reduce((s, v) => s + v, 0) / fbs.length : 99;
+  const staleDays = lastW ? daysBetween(lastW.d, TODAY_ISO) : 99;
+  const lines = [];
+  if (cyc.dayIdx === 0 && cyc.days.length === 0) lines.push("fresh cycle. 1,000 a day wins the week.");
+  else if (cyc.total >= B.profile.weeklyGoal) lines.push(`goal beat by ${fmt(cyc.total - B.profile.weeklyGoal)}. everything else is gravy.`);
+  else if (cyc.days.length) lines.push(`${fmt(cyc.remaining)} to go, ${fmt(cyc.avgNeeded)} a day gets it.`);
+  if (staleDays >= 3) lines.push(`no weigh-in since ${pretty(lastW.d)}. step on the scale in the morning.`);
+  if (naHot >= 2) lines.push("sodium ran hot. under 3,000 today and let the flush come.");
+  else if (fbAvg < 20) lines.push("fiber has been thin. 30g today keeps things moving.");
+  $("coachtext").textContent = lines.slice(0, 2).join(" ");
+  const stale = daysBetween(lastW.d, TODAY_ISO);
+  $("scalek").textContent = `scale · ${pretty(lastW.d)}${lastW.approx ? " (~)" : ""}${stale >= 2 ? " · " + stale + " days old" : ""}`;
+  const delta = prevW ? lastW.lb - prevW.lb : 0;
+  $("scalemeta").innerHTML = (delta === 0 ? "flat vs prior weigh-in" : `<b>${delta > 0 ? "+" : ""}${fmt1(delta)}</b> vs prior weigh-in`) + (delta > 0 ? " · deficit says water, not fat" : "");
+  const pct = Math.round((B.profile.startWeight - lastW.lb) / (B.profile.startWeight - B.profile.goalWeight) * 100);
+  $("pmeta").innerHTML = `<b>${fmt1(lastW.lb - B.profile.goalWeight)} lb to 225</b> · ${pct}% of the way from 275`;
+  const circ = 2 * Math.PI * 37;
+  $("ringfg").setAttribute("stroke-dasharray", circ.toFixed(1));
+  $("ringnum").textContent = cyc.total >= 1000 ? (cyc.total / 1000).toFixed(1) + "k" : fmt(cyc.total);
+  const lastCycle = B.cycles[B.cycles.length - 1];
+  $("cyclemeta").innerHTML = `day <b>${cyc.dayIdx + 1} of 7</b> · ${cyc.total >= B.profile.weeklyGoal ? `beat by <b>${fmt(cyc.total - B.profile.weeklyGoal)}</b>` : `<b>${fmt(cyc.avgNeeded)}</b>/day needed over ${cyc.daysLeft} day${cyc.daysLeft === 1 ? "" : "s"}`}<br>last cycle <b>${fmt(lastCycle.total)}</b> · ${(lastCycle.total / B.profile.kcalPerLb).toFixed(2)} lb on paper`;
+  $("scalebig").firstChild.nodeValue = fmt1(lastW.lb);
+  requestAnimationFrame(() => { $("pbar").style.width = pct + "%"; $("ringfg").style.strokeDashoffset = (circ * (1 - Math.min(1, cyc.total / B.profile.weeklyGoal))).toFixed(1); });
+  if (B.analysis) { $("readhead").textContent = "claude's read · " + pretty(B.analysis.date); $("readtext").textContent = B.analysis.text; }
+  const lastLog = logs[logs.length - 1];
+  $("stamp").innerHTML = `<b>live record through ${lastLog ? prettyDow(lastLog.d) : "?"} · synced ${prettyDow(B.updated)}.</b> screenshots go through claude's eyes, the math runs in code: 2,700 maintenance, 7,000 weekly, fat = deficit ÷ 3,500. your rules, locked. originals live in your private vault.`;
+}
+let range = "30";
+function renderWeightChart() {
+  const host = $("weightchart"); host.innerHTML = "";
+  const W = host.clientWidth || 330, H = 225;
+  const m = { t: 14, r: 40, b: 22, l: 6 };
+  let pts = allWeights();
+  if (range !== "all") pts = pts.filter(p => p.d >= iso(addDays(TODAY, -Number(range))));
+  if (pts.length < 2) { host.innerHTML = '<div class="meta" style="padding:22px 10px">not enough weigh-ins in this window.</div>'; $("wdetail").textContent = "switch to a wider range."; return; }
+  const t0 = parse(pts[0].d).getTime(), t1 = Math.max(parse(pts[pts.length - 1].d).getTime(), TODAY.getTime());
+  const lo = Math.min(range === "all" ? B.profile.goalWeight : Infinity, ...pts.map(p => p.lb)) - 2.5;
+  const hi = Math.max(...pts.map(p => p.lb)) + 2.5;
+  const X = (d) => m.l + (parse(d).getTime() - t0) / (t1 - t0 || 1) * (W - m.l - m.r);
+  const Y = (v) => m.t + (hi - v) / (hi - lo) * (H - m.t - m.b);
+  const svg = svgEl("svg", { width: W, height: H, viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "weight over time" }, host);
+  const step = (hi - lo) > 22 ? 10 : 5;
+  for (let v = Math.ceil(lo / step) * step; v <= hi; v += step) {
+    svgEl("line", { x1: m.l, x2: W - m.r, y1: Y(v), y2: Y(v), stroke: "var(--grid-line)", "stroke-width": 1 }, svg);
+    svgEl("text", { x: W - m.r + 6, y: Y(v) + 3, class: "axis" }, svg).textContent = v;
+  }
+  const ticks = [];
+  if (range === "all") { for (let mo = 0; mo <= TODAY.getMonth(); mo += 2) ticks.push(new Date(2026, mo, 1)); }
+  else if (range === "90") { for (let t = monday(parse(pts[0].d)); t.getTime() <= t1; t = addDays(t, 28)) ticks.push(new Date(t)); }
+  else { for (let t = monday(parse(pts[0].d)); t.getTime() <= t1; t = addDays(t, 7)) ticks.push(new Date(t)); }
+  for (const td of ticks) { const tx = X(iso(td)); if (tx < m.l + 14 || tx > W - m.r) continue;
+    svgEl("text", { x: tx, y: H - 6, class: "axis", "text-anchor": "middle" }, svg).textContent = `${MON[td.getMonth()]}${range === "all" ? "" : " " + td.getDate()}`; }
+  for (const ev of (B.events || [])) { if (parse(ev.end).getTime() < t0 || parse(ev.start).getTime() > t1) continue;
+    const x1 = X(ev.start), x2 = X(ev.end);
+    svgEl("rect", { x: x1, y: m.t, width: x2 - x1, height: H - m.t - m.b, fill: INK.band, rx: 5 }, svg);
+    svgEl("text", { x: (x1 + x2) / 2, y: m.t + 10, class: "axis", "text-anchor": "middle" }, svg).textContent = ev.label; }
+  if (B.profile.goalWeight >= lo) { svgEl("line", { x1: m.l, x2: W - m.r, y1: Y(B.profile.goalWeight), y2: Y(B.profile.goalWeight), stroke: INK.goal, "stroke-width": 1.3, "stroke-dasharray": "5 4" }, svg);
+    svgEl("text", { x: W - m.r + 6, y: Y(B.profile.goalWeight) + 3, class: "dlabel", fill: INK.goal }, svg).textContent = "goal"; }
+  svgEl("polyline", { points: pts.map(p => `${X(p.d)},${Y(p.lb)}`).join(" "), fill: "none", stroke: INK.daily, "stroke-width": 1.4, "stroke-linejoin": "round" }, svg);
+  for (const p of pts) svgEl("circle", p.approx
+    ? { cx: X(p.d), cy: Y(p.lb), r: 2.8, fill: INK.approxFill, stroke: INK.approxStroke, "stroke-width": 1.2 }
+    : { cx: X(p.d), cy: Y(p.lb), r: 2.5, fill: INK.dot }, svg);
+  const avg = rolling(pts);
+  const path = svgEl("polyline", { points: avg.map(p => `${X(p.d)},${Y(p.lb)}`).join(" "), fill: "none", stroke: INK.line, "stroke-width": 2.2, "stroke-linejoin": "round", "stroke-linecap": "round" }, svg);
+  const len = path.getTotalLength();
+  path.style.strokeDasharray = len; path.style.strokeDashoffset = len;
+  path.getBoundingClientRect(); path.style.transition = "stroke-dashoffset 1000ms ease-out"; path.style.strokeDashoffset = 0;
+  const endPt = avg[avg.length - 1];
+  svgEl("text", { x: X(endPt.d) - 5, y: Y(endPt.lb) - 9, class: "dlabel", "text-anchor": "end" }, svg).textContent = `trend ${fmt1(endPt.lb)}`;
+  const lastP = pts[pts.length - 1];
+  const pulse = svgEl("circle", { cx: X(lastP.d), cy: Y(lastP.lb), r: 4, fill: INK.pulse }, svg);
+  pulse.style.transformBox = "fill-box"; pulse.style.transformOrigin = "center"; pulse.style.animation = "breathe 2.6s ease-in-out infinite";
+  const cross = svgEl("line", { y1: m.t, y2: H - m.b, stroke: INK.cross, "stroke-width": 1, opacity: 0 }, svg);
+  const pick = (clientX) => {
+    const rect = svg.getBoundingClientRect(); const mx = clientX - rect.left;
+    let best = pts[0], bd = 1e9;
+    for (const p of pts) { const d = Math.abs(X(p.d) - mx); if (d < bd) { bd = d; best = p; } }
+    cross.setAttribute("x1", X(best.d)); cross.setAttribute("x2", X(best.d)); cross.setAttribute("opacity", 1);
+    const i = pts.indexOf(best), prev = pts[i - 1];
+    $("wdetail").innerHTML = `<b>${prettyDow(best.d)}${best.approx ? " (~date)" : ""} · ${fmt1(best.lb)} lb</b>` +
+      (prev ? ` · ${best.lb - prev.lb >= 0 ? "+" : ""}${fmt1(best.lb - prev.lb)} vs prior` : "") + (best.note ? `<br>${best.note}` : "");
+  };
+  svg.addEventListener("pointerdown", e => pick(e.clientX));
+  const all = allWeights(); const last = all[all.length - 1];
+  const low = all.reduce((a, b) => (b.lb < a.lb ? b : a));
+  const paperPace = B.cycles.length ? B.cycles.reduce((s, c) => s + c.total, 0) / B.cycles.length / B.profile.kcalPerLb : 2;
+  $("weightfoot").innerHTML =
+    `<span class="mini-chip">down <b>${fmt1(B.profile.startWeight - last.lb)} lb</b> total</span>` +
+    `<span class="mini-chip">low <b>${fmt1(low.lb)}</b> · ${pretty(low.d)}${low.approx ? " ~" : ""}</span>` +
+    `<span class="mini-chip">paper pace lands <b>${pretty(iso(addDays(TODAY, Math.ceil((last.lb - B.profile.goalWeight) / paperPace * 7))))}</b></span>` +
+    `<span class="mini-chip">at 2/wk <b>${pretty(iso(addDays(TODAY, Math.ceil((last.lb - B.profile.goalWeight) / 2 * 7))))}</b></span>`;
+}
+document.querySelectorAll(".tog").forEach(b => b.addEventListener("click", () => {
+  document.querySelectorAll(".tog").forEach(x => x.classList.remove("on"));
+  b.classList.add("on"); range = b.dataset.range; renderWeightChart();
+}));
+function renderCycleChart() {
+  const host = $("cyclechart"); host.innerHTML = "";
+  const cyc = currentCycle();
+  const W = host.clientWidth || 330, H = 165;
+  const m = { t: 22, r: 44, b: 30, l: 6 };
+  const maxV = Math.max(2000, ...cyc.days.map(d => deficit(d)), 0) * 1.08;
+  const Y = (v) => m.t + (1 - v / maxV) * (H - m.t - m.b);
+  const slotW = (W - m.l - m.r) / 7;
+  const svg = svgEl("svg", { width: W, height: H, viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "daily deficits" }, host);
+  svgEl("line", { x1: m.l, x2: W - m.r, y1: Y(0), y2: Y(0), stroke: INK.zero, "stroke-width": 1 }, svg);
+  const paceY = Y(B.profile.weeklyGoal / 7);
+  svgEl("line", { x1: m.l, x2: W - m.r, y1: paceY, y2: paceY, stroke: INK.pace, "stroke-width": 1.2, "stroke-dasharray": "5 4" }, svg);
+  svgEl("text", { x: W - m.r + 5, y: paceY + 3, class: "dlabel" }, svg).textContent = "1k";
+  for (let i = 0; i < 7; i++) {
+    const date = addDays(cyc.start, i), dISO = iso(date);
+    const cx = m.l + slotW * i + slotW / 2, bw = Math.min(34, slotW - 9);
+    const day = cyc.days.find(x => x.d === dISO);
+    const isToday = dISO === TODAY_ISO;
+    svgEl("text", { x: cx, y: H - 15, class: "axis", "text-anchor": "middle", "font-weight": isToday ? 800 : 600, fill: isToday ? "#37333D" : "" }, svg).textContent = DOWS[date.getDay()][0];
+    svgEl("text", { x: cx, y: H - 4, class: "axis", "text-anchor": "middle" }, svg).textContent = date.getDate();
+    if (day) {
+      const v = deficit(day), bh = Y(0) - Y(v);
+      const bar = svgEl("rect", { x: cx - bw / 2, y: Y(0), width: bw, height: 0, rx: 3.5, fill: INK.bar }, svg);
+      bar.style.transition = "y 700ms ease-out, height 700ms ease-out";
+      requestAnimationFrame(() => requestAnimationFrame(() => { bar.setAttribute("y", Y(v)); bar.setAttribute("height", bh); }));
+      svgEl("text", { x: cx, y: Y(v) - 5, class: "dlabel", "text-anchor": "middle", "font-size": "8.5" }, svg).textContent = v >= 1000 ? (v / 1000).toFixed(1) + "k" : v;
+      const hit = svgEl("rect", { x: cx - slotW / 2, y: m.t, width: slotW, height: H - m.t - m.b, fill: "transparent" }, svg);
+      hit.addEventListener("pointerdown", () => {
+        $("cdetail").innerHTML = `<b>${prettyDow(day.d)}</b> · 2,700 + ${fmt(day.ex || 0)} − ${fmt(day.eaten)} = <b>${fmt(v)}</b>` +
+          (day.exDetail ? `<br>${day.exDetail}` : "") +
+          (day.p != null ? `<br>p ${day.p} · c ${day.c ?? "?"} · fb ${day.fb ?? "?"} · f ${day.f ?? "?"} · na ${day.na ? fmt(day.na) : "?"}` : "");
+      });
+    } else {
+      const future = parse(dISO) > TODAY;
+      svgEl("rect", { x: cx - bw / 2, y: Y(500), width: bw, height: Y(0) - Y(500), rx: 3.5, fill: "none", stroke: INK.ghost, "stroke-width": 1.2, "stroke-dasharray": isToday ? "4 3" : "2 3" }, svg);
+      if (isToday) svgEl("text", { x: cx, y: Y(500) - 5, class: "dlabel", "text-anchor": "middle", "font-size": "8.5", fill: INK.goal }, svg).textContent = "tonight";
+      else if (!future) svgEl("text", { x: cx, y: Y(250), class: "axis", "text-anchor": "middle" }, svg).textContent = "·";
+    }
+  }
+  const streak = B.cycles.filter(c => c.total >= B.profile.weeklyGoal).length;
+  $("cyclefoot").innerHTML = B.cycles.slice(-2).map(c =>
+    `<span class="mini-chip">${pretty(c.start)}: <b>${fmt(c.total)}</b>${c.total >= B.profile.weeklyGoal ? " ✓" : ""}</span>`).join("") +
+    `<span class="mini-chip"><b>${streak} for ${B.cycles.length}</b> over 7,000</span>`;
+}
+function renderMacros() {
+  const logs = allDays(); const last = logs[logs.length - 1];
+  if (!last) return;
+  $("macrohead").textContent = `macro report · last log ${prettyDow(last.d)}`;
+  const recent = logs.slice(-14);
+  $("macros").innerHTML = ["p", "c", "fb", "f", "na"].map(k => {
+    const G = GRADES[k], v = last[k];
+    const vals = recent.map(x => x[k]).filter(x => x != null);
+    const avg7 = logs.slice(-7).map(x => x[k]).filter(x => x != null);
+    const avgV = avg7.length ? avg7.reduce((s, x) => s + x, 0) / avg7.length : null;
+    let pill = '<span class="grade g-neutral">not shown</span>';
+    if (v != null) { const [letter, word, tone] = G.fn(v); pill = `<span class="grade g-${tone}">${letter} · ${word}</span>`; }
+    const maxV = Math.max(...vals, k === "p" ? 240 : k === "na" ? 5000 : 1);
+    const bars = vals.map((x, i) => `<rect x="${i * 7.4}" y="${(1 - x / maxV) * 30}" width="5.4" height="${x / maxV * 30}" rx="1.5" fill="${INK.spark}"></rect>`).join("");
+    const tgt = { p: 220, c: 100, fb: 38, f: 80, na: 3200 }[k];
+    const tgtY = (1 - Math.min(tgt, maxV) / maxV) * 30;
+    return `<div class="macro"><div class="name">${G.label}</div><div class="val num">${v != null ? fmt(v) : "?"}<small>${G.unit}</small></div><div>${pill}</div>
+      <svg width="100%" height="32" viewBox="0 0 ${vals.length * 7.4} 32" preserveAspectRatio="none" role="img" aria-label="${G.label} recent logs">${bars}<line x1="0" x2="${vals.length * 7.4}" y1="${tgtY}" y2="${tgtY}" stroke="${INK.target}" stroke-width="1" stroke-dasharray="3 3"/></svg>
+      <div class="avg">7 log avg <b>${avgV != null ? fmt(avgV) : "?"}</b> · ${G.target}</div></div>`;
+  }).join("");
+  const rec14 = logs.slice(-14);
+  const fbLow = rec14.filter(x => x.fb != null && x.fb < 20).length;
+  const naHot = rec14.filter(x => (x.na || 0) >= 4000).length;
+  const pGood = rec14.filter(x => (x.p || 0) >= 200).length;
+  $("macroinsight").textContent = `last 14 logs: protein hit 200+ on ${pGood}, that is the muscle staying. fiber under 20g on ${fbLow}, sodium 4,000+ on ${naHot}. those two are why the scale sticks.`;
+}
+function renderFlush() {
+  const { score, factors } = waterScore();
+  const phase = detectPhase();
+  $("phases").innerHTML = PHASES.map((p, i) => `<span class="phase${i === phase ? " cur" : ""}">${i + 1} ${p}</span>`).join("");
+  requestAnimationFrame(() => { $("meter").style.left = score + "%"; });
+  $("meter").textContent = score;
+  const zone = score < 25 ? 0 : score < 50 ? 1 : score < 75 ? 2 : 3;
+  [...$("zones").children].forEach((z, i) => z.classList.toggle("cur", i === zone));
+  const verdicts = [
+    "not much sitting on top. the scale is close to real right now.",
+    "a normal amount of water in the system. read the trend, not the day.",
+    "you are loaded for a flush. the deficit is banked, the water just has not let go. one or two clean sodium days and the scale breaks.",
+    "heavy water load. do not read this week's scale as fat. flush first, judge after."
+  ];
+  $("verdict").innerHTML = `water load <b>${score}/100, ${["dry", "normal", "loaded", "heavy"][zone]}</b> · phase ${phase + 1}: <b>${PHASES[phase]}</b>. ${verdicts[zone]}`;
+  $("factors").innerHTML = factors.slice(0, 4).map(f => `<div class="f"><span>${f.label}</span><b>+${f.pts}</b></div>`).join("") || '<div class="f"><span>nothing significant on board</span><b>+0</b></div>';
+}
+function renderPvs() {
+  if (!B.cycles.length) return;
+  const winStart = B.cycles[0].start;
+  const cyc = currentCycle();
+  const paperLb = (B.cycles.reduce((s, c) => s + c.total, 0) + cyc.total) / B.profile.kcalPerLb;
+  const w = allWeights();
+  const startW = w.reduce((a, b) => Math.abs(daysBetween(b.d, winStart)) < Math.abs(daysBetween(a.d, winStart)) ? b : a);
+  const lastW = w[w.length - 1];
+  const scaleLb = startW.lb - lastW.lb;
+  const gap = paperLb - scaleLb;
+  const maxLb = Math.max(paperLb, scaleLb, 0.1);
+  $("pvshead").textContent = `paper vs scale · since ${pretty(winStart)}`;
+  requestAnimationFrame(() => { $("pvs1").style.width = Math.max(24, paperLb / maxLb * 100) + "%"; $("pvs2").style.width = Math.max(24, Math.max(0, scaleLb) / maxLb * 100) + "%"; });
+  $("pvs1").textContent = `${fmt1(paperLb)} lb`;
+  $("pvs2").textContent = `${fmt1(scaleLb)} lb`;
+  $("pvsnote").textContent = gap > 0.8
+    ? `${fmt1(gap)} lb is banked but not showing yet (${fmt1(startW.lb)} → ${fmt1(lastW.lb)} on the scale). your history says this releases in bursts. it is in the pipe, not lost.`
+    : "the scale is keeping up with the math. clean window.";
+}
+function renderToday() {
+  const cyc = currentCycle();
+  const today = allDays().find(x => x.d === TODAY_ISO);
+  $("t-title").textContent = `today · ${prettyDow(TODAY_ISO)}`;
+  if (today) {
+    const v = deficit(today);
+    $("t-big").innerHTML = `${fmt(today.eaten)}<small> cal eaten</small>`;
+    $("t-meta").innerHTML = `2,700 + ${fmt(today.ex || 0)} − ${fmt(today.eaten)} = <b>${fmt(v)} banked</b> · cycle <b>${fmt(cyc.total)}</b> of 7,000${cyc.total >= B.profile.weeklyGoal ? " · goal beat" : ` · <b>${fmt(cyc.avgNeeded)}</b>/day still wins it`}`;
+  } else {
+    $("t-big").innerHTML = `0<small> cal logged</small>`;
+    $("t-meta").innerHTML = `nothing logged yet today. run your screenshots below or type it in. cycle sits at <b>${fmt(cyc.total)}</b> of 7,000${cyc.daysLeft > 0 ? `, <b>${fmt(cyc.avgNeeded)}</b>/day wins it` : ""}.`;
+  }
+}
+let TAB = "today";
+document.querySelectorAll(".tabbtn").forEach(b => b.addEventListener("click", () => {
+  TAB = b.dataset.pane;
+  document.querySelectorAll(".tabbtn").forEach(x => x.classList.toggle("on", x === b));
+  document.querySelectorAll(".pane").forEach(p => p.classList.toggle("on", p.id === "pane-" + TAB));
+  window.scrollTo({ top: 0 });
+  if (B && TAB === "trends") { renderWeightChart(); renderCycleChart(); renderPvs(); }
+  if (B && TAB === "flush") renderFlush();
+}));
+function renderAll() { renderTop(); renderToday(); renderWeightChart(); renderCycleChart(); renderMacros(); renderFlush(); renderPvs(); renderChat(); }
+
+function toast(msg) { const t = $("toast"); t.textContent = msg; t.classList.add("on"); clearTimeout(t._t); t._t = setTimeout(() => t.classList.remove("on"), 3200); }
+
+/* ===== upload -> run the math ===== */
+let picked = [];
+$("u-date").value = TODAY_ISO;
+$("dz").addEventListener("click", () => $("file").click());
+$("file").addEventListener("change", () => {
+  for (const f of $("file").files) { if (picked.length >= 10) break; picked.push({ file: f, url: URL.createObjectURL(f) }); }
+  $("file").value = "";
+  renderThumbs();
+});
+function renderThumbs() {
+  $("thumbs").innerHTML = picked.map((p, i) => `<div class="thumb"><img src="${p.url}" alt="screenshot ${i + 1}"><button class="rm" data-i="${i}" aria-label="remove">×</button></div>`).join("");
+  document.querySelectorAll(".thumb .rm").forEach(b => b.addEventListener("click", (e) => { e.stopPropagation(); URL.revokeObjectURL(picked[+b.dataset.i].url); picked.splice(+b.dataset.i, 1); renderThumbs(); }));
+  $("run").disabled = picked.length === 0;
+}
+async function compress(file) {
+  const bmp = await createImageBitmap(file).catch(() => null);
+  if (!bmp) throw new Error(`could not read ${file.name}. if it is a photo, screenshot it and send that.`);
+  const scale = Math.min(1, 1500 / Math.max(bmp.width, bmp.height));
+  const cv = document.createElement("canvas");
+  cv.width = Math.round(bmp.width * scale); cv.height = Math.round(bmp.height * scale);
+  cv.getContext("2d").drawImage(bmp, 0, 0, cv.width, cv.height);
+  const dataUrl = cv.toDataURL("image/jpeg", 0.82);
+  return { media_type: "image/jpeg", data: dataUrl.split(",")[1] };
+}
+$("run").addEventListener("click", async () => {
+  if (!picked.length) return;
+  if (PREVIEW) { toast("preview mode: sign in on the live page to run it"); return; }
+  $("run").disabled = true;
+  $("reportbox").classList.remove("on");
+  $("runstat").classList.add("on");
+  try {
+    $("runmsg").textContent = "compressing screenshots…";
+    const images = [];
+    for (const p of picked) images.push(await compress(p.file));
+    $("runmsg").textContent = "claude is reading them…";
+    await refreshSession();
+    const r = await fetch(`${CLOUD.url}/functions/v1/health-log`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", apikey: CLOUD.anonKey, Authorization: "Bearer " + (SESSION?.access_token || "") },
+      body: JSON.stringify({ date: $("u-date").value || TODAY_ISO, images }),
+    });
+    const d = await r.json().catch(() => null);
+    if (!r.ok || !d?.ok) throw new Error(d?.error || (r.status === 404 ? "the backend function is not deployed yet. tell claude: go live." : `failed (${r.status})`));
+    if (d.state) { B = d.state; }
+    $("reporttext").textContent = d.report || "filed.";
+    $("readtextline").textContent = d.read || "";
+    $("flagline").textContent = (d.flags || []).join(" · ");
+    $("reportbox").classList.add("on");
+    picked.forEach(p => URL.revokeObjectURL(p.url)); picked = []; renderThumbs();
+    renderAll();
+    toast("filed to the record. everything is current.");
+  } catch (e) {
+    toast(String(e.message || e));
+  } finally {
+    $("runstat").classList.remove("on");
+    $("run").disabled = picked.length === 0;
+  }
+});
+
+/* ===== quick typed log -> straight to the record ===== */
+$("f-date").value = TODAY_ISO;
+function liveFormula() {
+  const eaten = Number($("f-eaten").value) || 0, ex = Number($("f-ex").value) || 0;
+  const d = (B ? B.profile.maintenance : 2700) + ex - eaten;
+  $("formula").innerHTML = eaten
+    ? `<span>true deficit:</span> 2,700 + ${fmt(ex)} <span>−</span> ${fmt(eaten)} = <b>${fmt(d)}</b> ${d >= 0 ? "banked" : "over"}`
+    : `<span>2,700 + exercise − eaten. type it in and watch it land.</span>`;
+}
+["f-eaten", "f-ex"].forEach(id => $(id).addEventListener("input", liveFormula));
+liveFormula();
+$("save").addEventListener("click", async () => {
+  const num = (id) => $(id).value === "" ? null : Number($(id).value);
+  const d = $("f-date").value || TODAY_ISO;
+  const eaten = num("f-eaten"), ex = num("f-ex") || 0, wt = num("f-wt");
+  if (!eaten && wt == null) { toast("give me calories eaten or a weight"); return; }
+  $("save").disabled = true;
+  try {
+    await cloudWrite((state) => {
+      if (eaten) {
+        state.days = state.days.filter(x => x.d !== d);
+        state.days.push({ d, eaten, ex, p: num("f-p"), c: num("f-c"), fb: num("f-fb"), f: num("f-f"), na: num("f-na") });
+        state.days.sort((a, b) => a.d.localeCompare(b.d));
+      }
+      if (wt != null) {
+        state.weights = state.weights.filter(x => x.d !== d);
+        state.weights.push({ d, lb: wt });
+        state.weights.sort((a, b) => a.d.localeCompare(b.d));
+      }
+    });
+    ["f-eaten", "f-ex", "f-wt", "f-p", "f-c", "f-fb", "f-f", "f-na"].forEach(id => $(id).value = "");
+    renderAll();
+    toast(eaten ? `filed. ${fmt((B.profile.maintenance) + ex - eaten)} banked for ${pretty(d)}.` : "weigh-in filed to the record.");
+  } catch (e) { toast(String(e.message || e)); }
+  finally { $("save").disabled = false; }
+});
+
+/* ===== ask claude: chat with the record through the backend ===== */
+let CHAT = (() => { try { return JSON.parse(localStorage.getItem("vegaHealthChat") || "[]"); } catch (_) { return []; } })();
+const SUGGESTIONS = ["am i behind this week?", "carb average last 14 logs?", "when do i hit 225 at this pace?", "water or fat right now?"];
+const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
+function renderChat() {
+  $("chatlist").innerHTML = CHAT.map(m => `<div class="msg ${m.role === "user" ? "me" : "ai"}">${esc(m.content)}</div>`).join("");
+  $("suggest").innerHTML = CHAT.length ? "" : SUGGESTIONS.map((s, i) => `<button class="btn-ghost" data-q="${s}">${s}</button>`).join("");
+  document.querySelectorAll(".suggest button").forEach(b => b.addEventListener("click", () => { $("chat-q").value = b.dataset.q; sendChat(); }));
+}
+async function sendChat() {
+  const q = $("chat-q").value.trim();
+  if (!q || $("chat-send").disabled) return;
+  if (PREVIEW) { toast("preview mode: sign in on the live page to ask"); return; }
+  $("chat-q").value = "";
+  CHAT.push({ role: "user", content: q });
+  renderChat();
+  const think = document.createElement("div");
+  think.className = "msg ai thinking";
+  think.innerHTML = '<div class="spinner"></div><span>reading the record…</span>';
+  $("chatlist").appendChild(think);
+  think.scrollIntoView({ block: "end", behavior: "smooth" });
+  $("chat-send").disabled = true;
+  try {
+    await refreshSession();
+    const r = await fetch(`${CLOUD.url}/functions/v1/health-log`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", apikey: CLOUD.anonKey, Authorization: "Bearer " + (SESSION?.access_token || "") },
+      body: JSON.stringify({ question: q, history: CHAT.slice(-9, -1) }),
+    });
+    const d = await r.json().catch(() => null);
+    if (!r.ok || !d?.ok) throw new Error(d?.error || (r.status === 404 ? "the backend function is not deployed yet. tell claude: go live." : `failed (${r.status})`));
+    CHAT.push({ role: "assistant", content: d.answer });
+  } catch (e) {
+    CHAT.push({ role: "assistant", content: "hit a wall: " + String(e.message || e) });
+  } finally {
+    CHAT = CHAT.slice(-24);
+    try { localStorage.setItem("vegaHealthChat", JSON.stringify(CHAT)); } catch (_) {}
+    $("chat-send").disabled = false;
+    renderChat();
+    const last = $("chatlist").lastElementChild; if (last) last.scrollIntoView({ block: "end" });
+  }
+}
+$("chat-send").addEventListener("click", sendChat);
+$("chat-q").addEventListener("keydown", (e) => { if (e.key === "Enter") sendChat(); });
+
+/* ===== boot ===== */
+async function start() {
+  const params = new URLSearchParams(location.search);
+  if (location.hostname === "localhost" && params.has("preview")) {
+    // local design preview only: loads the mac's data.js mirror, no auth, no writes
+    try {
+      await new Promise((res, rej) => { const s = document.createElement("script"); s.src = "data.js"; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
+      PREVIEW = true; B = window.VEGA_HEALTH; REV = "preview";
+      $("lock").classList.remove("on"); $("app").style.display = ""; renderAll(); return;
+    } catch (_) { /* fall through to live boot */ }
+  }
+  try {
+    await cloudPull();
+    $("lock").classList.remove("on");
+    $("app").style.display = "";
+    renderAll();
+  } catch (e) {
+    if (String(e.message) === "locked" || !SESSION) { $("lock").classList.add("on"); }
+    else toast(String(e.message || e));
+  }
+}
+$("l-go").addEventListener("click", async () => {
+  try { await signIn($("l-email").value.trim(), $("l-pass").value); $("lockerr").textContent = ""; start(); }
+  catch (e) { $("lockerr").textContent = String(e.message || e); }
+});
+$("l-pass").addEventListener("keydown", (e) => { if (e.key === "Enter") $("l-go").click(); });
+window.addEventListener("focus", () => { if (SESSION && B && !PREVIEW) cloudPull().then(renderAll).catch(() => {}); });
+let rT; addEventListener("resize", () => { clearTimeout(rT); rT = setTimeout(() => { if (B) { renderWeightChart(); renderCycleChart(); } }, 160); });
+(SESSION ? refreshSession() : Promise.resolve()).finally(start);
+})();
+</script>
+</body>
+</html>
