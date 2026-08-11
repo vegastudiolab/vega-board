@@ -178,7 +178,8 @@ footer b { color: var(--muted); }
 .msg.note { align-self: stretch; max-width: 100%; background: rgba(168,128,73,0.09); border: 1px solid rgba(168,128,73,0.3); color: var(--ink); }
 .msg.note::before { content: "noted · "; color: var(--tan); font-weight: 800; }
 .chatrow { display: flex; gap: 8px; }
-.chatrow input { flex: 1; background: #FFFFFF; border: 1px solid #DCD4DA; border-radius: 100px; color: var(--ink); font-family: var(--font); font-size: 14px; font-weight: 600; padding: 11px 16px; outline: none; }
+.chatrow input { flex: 1; min-width: 0; background: #FFFFFF; border: 1px solid #DCD4DA; border-radius: 100px; color: var(--ink); font-family: var(--font); font-size: 14px; font-weight: 600; padding: 11px 14px; outline: none; }
+.chatrow button { padding-left: 16px; padding-right: 16px; }
 .chatrow input:focus { border-color: var(--mauve); }
 .chatrow button { flex: 0 0 auto; }
 .suggest { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
