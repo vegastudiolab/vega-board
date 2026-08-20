@@ -367,7 +367,7 @@ footer b { color: var(--muted); }
       <button class="btn-ghost" id="note-save" style="flex:0 0 auto">note</button>
     </div>
     <div class="suggest" id="suggest"></div>
-    <div class="hint">ask pulls answers from your live record. note files what you type into the record (meals, how you feel, anything) and i factor it in from then on.</div>
+    <div class="hint">ask answers from your live record and can CHANGE it when you say so: log a missed day, fix numbers, correct a weigh-in, close a cycle. note files a journal entry. changes save instantly, everywhere.</div>
   </div>
 
   </div>
@@ -952,7 +952,7 @@ $("save").addEventListener("click", async () => {
 
 /* ===== ask claude: chat with the record through the backend ===== */
 let CHAT = (() => { try { return JSON.parse(localStorage.getItem("vegaHealthChat") || "[]"); } catch (_) { return []; } })();
-const SUGGESTIONS = ["what should i eat tonight?", "am i behind this week?", "water or fat right now?", "carb average last 14 logs?"];
+const SUGGESTIONS = ["what should i eat tonight?", "am i behind this week?", "water or fat right now?", "close out last week for me"];
 const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
 function renderChat() {
   $("chatlist").innerHTML = CHAT.map(m => `<div class="msg ${m.role === "user" ? "me" : m.role === "note" ? "note" : "ai"}">${esc(m.content)}</div>`).join("");
@@ -982,6 +982,7 @@ async function sendChat() {
     const d = await r.json().catch(() => null);
     if (!r.ok || !d?.ok) throw new Error(d?.error || (r.status === 404 ? "the backend function is not deployed yet. tell claude: go live." : `failed (${r.status})`));
     CHAT.push({ role: "assistant", content: d.answer });
+    if (d.changed && d.state) { B = d.state; renderAll(); toast("record updated"); }
   } catch (e) {
     CHAT.push({ role: "assistant", content: "hit a wall: " + String(e.message || e) });
   } finally {
