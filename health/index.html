@@ -158,6 +158,15 @@ footer b { color: var(--muted); }
 .lockcard { width: 100%; max-width: 380px; }
 .lockerr { color: var(--bad); font-size: 12.5px; font-weight: 700; margin-top: 9px; min-height: 16px; }
 
+/* collapsible modules */
+.card[data-mod] > h2, .card[data-mod] .chart-head h2 { cursor: pointer; -webkit-user-select: none; user-select: none; }
+.card[data-mod] > h2::after { content: "−"; float: right; color: var(--faint); font-weight: 700; }
+.card[data-mod] .chart-head h2::after { content: "−"; margin-left: 9px; color: var(--faint); font-weight: 700; }
+.card.collapsed > h2::after, .card.collapsed .chart-head h2::after { content: "+"; }
+.card.collapsed > h2, .card.collapsed .chart-head { margin-bottom: 0; }
+.card.collapsed > *:not(h2):not(.chart-head) { display: none !important; }
+.card.collapsed .chart-head .toggles { display: none; }
+
 /* tabs */
 .pane { display: none; flex-direction: column; gap: 12px; }
 .pane.on { display: flex; }
@@ -234,6 +243,7 @@ footer b { color: var(--muted); }
       <div class="field"><label>weight lb</label><input id="w-lb" type="number" step="0.1" inputmode="decimal" placeholder="245.5"></div>
       <div class="field" style="grid-column:1/-1"><button class="btn-primary" id="w-save" style="width:100%">save weigh-in</button></div>
     </div>
+    <div class="meta" style="margin-top:9px"><a href="#" id="see-wrec" style="color:var(--mauve);font-weight:800">see the weight record</a></div>
     <div class="hero-split">
       <div class="ring"><svg viewBox="0 0 86 86" width="86" height="86" role="img" aria-label="cycle ring">
         <circle class="bg" cx="43" cy="43" r="37" fill="none" stroke-width="6.5"/>
@@ -245,7 +255,7 @@ footer b { color: var(--muted); }
     </div>
   </div>
 
-  <div class="card reveal" style="animation-delay:130ms">
+  <div class="card reveal" data-mod="upload" style="animation-delay:130ms">
     <h2>log today · straight from your screenshots</h2>
     <div class="dropzone" id="dz">tap to pick tonight's screenshots<br><span style="font-weight:600;font-size:11.5px;color:var(--faint)">mfp diary · nutrition · exercise · scale</span></div>
     <input id="file" type="file" accept="image/*" multiple style="display:none">
@@ -261,7 +271,7 @@ footer b { color: var(--muted); }
     <div class="hint">the numbers get extracted by claude, the math runs in code with your locked formulas, and the record updates everywhere the moment it lands. originals are stored in your private vault.</div>
   </div>
 
-  <div class="card reveal" style="animation-delay:160ms">
+  <div class="card reveal" data-mod="quickmath" style="animation-delay:160ms">
     <h2>quick math · type it instead</h2>
     <div class="fields">
       <div class="field"><label>calories eaten</label><input id="f-eaten" type="number" inputmode="numeric" placeholder="1,900"></div>
@@ -283,7 +293,7 @@ footer b { color: var(--muted); }
     <div class="hint">typed entries write straight into the cloud record, raw inputs only, math recomputed everywhere.</div>
   </div>
 
-  <div class="card reveal" style="animation-delay:190ms">
+  <div class="card reveal" data-mod="macro" style="animation-delay:190ms">
     <h2 id="macrohead">macro report</h2>
     <div class="macro-grid" id="macros"></div>
     <div class="insight" id="macroinsight"></div>
@@ -308,7 +318,7 @@ footer b { color: var(--muted); }
 
   <div class="pane" id="pane-trends">
 
-  <div class="card reveal" style="animation-delay:40ms">
+  <div class="card reveal" data-mod="journey" style="animation-delay:40ms">
     <div class="chart-head">
       <h2 style="margin:0">the journey</h2>
       <div class="toggles">
@@ -322,14 +332,20 @@ footer b { color: var(--muted); }
     <div class="chart-foot" id="weightfoot"></div>
   </div>
 
-  <div class="card reveal" style="animation-delay:300ms">
+  <div class="card reveal" data-mod="weightrec" style="animation-delay:60ms">
+    <h2 id="wrechead">weight record</h2>
+    <div class="factors" id="weightrec" style="margin-top:0"></div>
+    <div class="btnrow" style="margin-top:10px"><button class="btn-ghost" id="wrec-more" style="flex:0 1 auto; padding:8px 16px; font-size:12px">show the whole record</button></div>
+  </div>
+
+  <div class="card reveal" data-mod="cycle" style="animation-delay:300ms">
     <h2>this cycle · mon to sun</h2>
     <div class="panel"><div id="cyclechart"></div></div>
     <div class="detail" id="cdetail">tap a day for the math</div>
     <div class="chart-foot" id="cyclefoot"></div>
   </div>
 
-  <div class="card reveal" style="animation-delay:120ms">
+  <div class="card reveal" data-mod="pvs" style="animation-delay:120ms">
     <h2 id="pvshead">paper vs scale</h2>
     <div class="pvs-label">banked on paper (deficits ÷ 3,500)</div><div class="pvs-bar pvs-paper num" id="pvs1"></div>
     <div class="pvs-label">shown on the scale</div><div class="pvs-bar pvs-scale num" id="pvs2"></div>
@@ -340,7 +356,7 @@ footer b { color: var(--muted); }
 
   <div class="pane" id="pane-flush">
 
-  <div class="card reveal" style="animation-delay:40ms">
+  <div class="card reveal" data-mod="flush" style="animation-delay:40ms">
     <h2>flush watch</h2>
     <div class="phases" id="phases"></div>
     <div class="meter-track"><div class="meter-marker" id="meter">0</div></div>
@@ -353,7 +369,7 @@ footer b { color: var(--muted); }
 
   <div class="pane" id="pane-ask">
 
-  <div class="card reveal" style="animation-delay:40ms">
+  <div class="card reveal" data-mod="read" style="animation-delay:40ms">
     <h2 id="readhead">claude's read</h2>
     <div class="read" id="readtext"></div>
   </div>
@@ -850,7 +866,54 @@ $("d-next").addEventListener("click", () => renderDay(iso(addDays(parse(DAY_CUR)
 $("d-today").addEventListener("click", () => renderDay(TODAY_ISO));
 $("d-date").addEventListener("change", () => { if ($("d-date").value) renderDay($("d-date").value); });
 
-function renderAll() { renderTop(); renderToday(); renderWeightChart(); renderCycleChart(); renderMacros(); renderFlush(); renderPvs(); renderChat(); renderDay(DAY_CUR); }
+/* ===== collapsible modules (per-device) ===== */
+const COLKEY = "vegaHealthCollapsed";
+let COLLAPSED = (() => { try { const v = JSON.parse(localStorage.getItem(COLKEY)); if (v && typeof v === "object") return v; } catch (_) {} return { quickmath: true }; })();
+const CHART_MODS = { journey: () => renderWeightChart(), cycle: () => renderCycleChart(), pvs: () => renderPvs(), weightrec: () => renderWeightRec() };
+function saveCollapsed() { try { localStorage.setItem(COLKEY, JSON.stringify(COLLAPSED)); } catch (_) {} }
+document.querySelectorAll(".card[data-mod]").forEach(card => {
+  const mod = card.dataset.mod;
+  if (COLLAPSED[mod]) card.classList.add("collapsed");
+  const h2 = card.querySelector("h2");
+  if (!h2) return;
+  h2.addEventListener("click", () => {
+    const nowCollapsed = !card.classList.contains("collapsed");
+    card.classList.toggle("collapsed", nowCollapsed);
+    COLLAPSED[mod] = nowCollapsed;
+    saveCollapsed();
+    if (!nowCollapsed && B && CHART_MODS[mod]) CHART_MODS[mod]();
+  });
+});
+
+/* ===== weight record ===== */
+let WREC_ALL = false;
+function renderWeightRec() {
+  const host = $("weightrec"); if (!host || !B) return;
+  const w = allWeights(); const rev = [...w].reverse();
+  const rows = WREC_ALL ? rev : rev.slice(0, 12);
+  $("wrechead").textContent = "weight record · " + w.length + " weigh-ins";
+  host.innerHTML = rows.map(x => {
+    const i = w.indexOf(x); const prev = w[i - 1];
+    const delta = prev ? x.lb - prev.lb : null;
+    return '<div class="f" data-d="' + x.d + '" style="cursor:pointer"><span>' + prettyDow(x.d) + (x.approx ? " (~)" : "") +
+      (x.note ? ' · <span style="font-weight:500">' + esc(x.note) + "</span>" : "") +
+      '</span><span class="num"><b>' + fmt1(x.lb) + "</b>" +
+      (delta === null ? "" : ' <span style="color:var(--faint);font-weight:700">' + (delta > 0 ? "+" : "") + fmt1(delta) + "</span>") +
+      "</span></div>";
+  }).join("");
+  $("wrec-more").style.display = rev.length > 12 && !WREC_ALL ? "" : "none";
+  host.querySelectorAll(".f[data-d]").forEach(r => r.addEventListener("click", () => openWeighIn(r.dataset.d)));
+}
+$("wrec-more").addEventListener("click", () => { WREC_ALL = true; renderWeightRec(); });
+$("see-wrec").addEventListener("click", (e) => {
+  e.preventDefault();
+  switchTab("trends");
+  const c = document.querySelector('[data-mod="weightrec"]');
+  if (c) { c.classList.remove("collapsed"); COLLAPSED.weightrec = false; saveCollapsed(); renderWeightRec();
+    setTimeout(() => c.scrollIntoView({ block: "start", behavior: "smooth" }), 80); }
+});
+
+function renderAll() { renderTop(); renderToday(); renderWeightChart(); renderCycleChart(); renderMacros(); renderFlush(); renderPvs(); renderChat(); renderDay(DAY_CUR); renderWeightRec(); }
 
 function toast(msg) { const t = $("toast"); t.textContent = msg; t.classList.add("on"); clearTimeout(t._t); t._t = setTimeout(() => t.classList.remove("on"), 3200); }
 
