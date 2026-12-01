@@ -203,6 +203,14 @@ label.fl{font-size:12px;font-weight:600;text-transform:lowercase;display:block;m
           <div id="ar_filters" style="display:flex;flex-wrap:wrap;gap:5px;margin:9px 0 4px"></div>
           <div id="ar" class="scrollbox" style="max-height:232px"></div>
         </div>
+        <div class="card">
+          <div style="display:flex;align-items:baseline;justify-content:space-between;gap:8px">
+            <h2 class="sec" style="color:var(--ink);margin:0">who we owe</h2>
+            <b class="money-out" id="ap_total" style="font-size:15px"></b>
+          </div>
+          <div id="ap_filters" style="display:flex;flex-wrap:wrap;gap:5px;margin:9px 0 4px"></div>
+          <div id="ap" class="scrollbox" style="max-height:300px"></div>
+        </div>
       </div>
     </div>
   </section>
@@ -311,7 +319,7 @@ label.fl{font-size:12px;font-weight:600;text-transform:lowercase;display:block;m
   <div id="lockerr" class="mini" style="color:#c0392b;margin-top:8px"></div>
 </div></div>
 
-<script src="data/vega.js?v=1786125909"></script>
+<script src="data/vega.js?v=1796150452"></script>
 <script>
 const D = window.VEGA_DATA;
 const ISO=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
@@ -591,6 +599,54 @@ function renderReceivables(){
       </div>
       <b class="money-in" style="font-size:13px;white-space:nowrap">${money(e.owed)}</b></div>`;
   }).join("") : `<div class="empty" style="font-size:12px">everyone here is square with us.</div>`;
+}
+
+/* ---- who we owe: contractor payables, one row per project + contractor ----
+   Owed reuses the board rule exactly (rate minus what has been paid on that project),
+   the same expression projMoney().kOwed sums, so this view never invents money math.
+   "mark paid" does not touch the formula either: it logs a paid contractor payout for
+   the open balance, the same record the project modal's payout form creates.
+   Order: project deadline first (soonest and overdue on top), high profile breaks ties,
+   then the bigger balance. */
+let _apFilter='owed';
+function apRows(){ const rows=[];
+  D.projects.forEach(p=>{ pCtrIds(p).map(talentById).filter(Boolean).forEach(c=>{
+    const rate=cRate(p,c), paid=paidToContractor(p,c.id), owed=Math.max(rate-paid,0);
+    if(rate<=0&&paid<=0) return;
+    rows.push({p,c,rate,paid,owed,due:pDeadline(p)||'',high:pHigh(p)?1:0}); }); });
+  return rows.sort((a,b)=>((a.due?Date.parse(a.due):9e15)-(b.due?Date.parse(b.due):9e15))||(b.high-a.high)||(b.owed-a.owed)); }
+const quickPays=(pid,cid)=>(OV.addedPayments||[]).filter(x=>x.quick&&x.projectId===pid&&x.partyId===cid);
+function setApFilter(f){ _apFilter=f; renderPayables(); }
+function markCtrPaid(pid,cid){ const p=D.projects.find(x=>x.id===pid), c=talentById(cid); if(!p||!c) return;
+  const owed=Math.max(cRate(p,c)-paidToContractor(p,cid),0); if(owed<=0) return;
+  if(!confirm('Mark '+money(owed)+' to '+c.name+' as paid?\n'+p.name)) return;
+  (OV.addedPayments=OV.addedPayments||[]).push({id:'pay_'+Date.now(),quick:true,type:'contractor-payable',label:c.name+' payout',amount:owed,status:'paid',projectId:pid,partyId:cid,due:D.meta.today});
+  save(); renderAll(); }
+function unmarkCtrPaid(pid,cid){ const q=quickPays(pid,cid); if(!q.length) return;
+  const c=talentById(cid);
+  if(!confirm('Undo the paid mark for '+(c?c.name:'this contractor')+'? '+money(q.reduce((a,b)=>a+(b.amount||0),0))+' goes back to owed.')) return;
+  const ids=q.map(x=>x.id); OV.addedPayments=OV.addedPayments.filter(x=>!ids.includes(x.id));
+  (OV.removedPayments=OV.removedPayments||[]).push(...ids); /* tombstone so a cloud merge cannot bring them back */
+  save(); renderAll(); }
+function renderPayables(){ if(!$("#ap")) return;
+  const all=apRows(), open=all.filter(r=>r.owed>0), paid=all.filter(r=>r.owed<=0&&r.rate>0);
+  const rows=_apFilter==='paid'?paid:open;
+  $("#ap_filters").innerHTML=[['owed','owed',open.length],['paid','paid',paid.length]].map(([k,label,n])=>{ const on=_apFilter===k;
+    return `<button onclick="setApFilter('${k}')" title="${label}: ${n}" style="cursor:pointer;border:1px solid ${on?'var(--ink)':'rgba(16,36,58,.18)'};background:${on?'var(--ink)':'rgba(255,255,255,.55)'};color:${on?'#fff':'var(--muted)'};font-size:10px;font-weight:700;padding:4px 8px;border-radius:999px">${label} ${n}</button>`; }).join("");
+  $("#ap_total").textContent=money(open.reduce((a,b)=>a+b.owed,0));
+  $("#ap").innerHTML = rows.length ? rows.map(r=>{ const dd=daysTo(r.due), late=r.owed>0&&dd!==null&&dd<0;
+    const when=!r.due?'no date':(pStage(r.p)==='done'?'delivered':uLabel(r.due));
+    const btn=r.owed>0
+      ? `<button class="btn sm" style="padding:4px 9px;font-size:10.5px;white-space:nowrap" onclick="event.stopPropagation();markCtrPaid('${r.p.id}','${r.c.id}')">mark paid</button>`
+      : (quickPays(r.p.id,r.c.id).length?`<button class="btn ghost sm" style="padding:4px 9px;font-size:10.5px;white-space:nowrap" onclick="event.stopPropagation();unmarkCtrPaid('${r.p.id}','${r.c.id}')">undo</button>`:`<span class="pill st-done">paid</span>`);
+    return `<div onclick="openProject('${r.p.id}')" title="open ${esc(r.p.name)}" style="cursor:pointer;display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid rgba(16,36,58,.08)">
+      <div style="flex:1;min-width:0">
+        <div style="font-size:12.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${r.high?'★ ':''}${esc(r.c.name)} <span style="font-weight:500;color:var(--muted)">· ${esc(r.c.role||'contractor')}</span></div>
+        <div class="mini" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(r.p.name)}</div>
+        <div class="mini">rate ${money(r.rate)}${r.paid>0?' · paid '+money(r.paid):''} · <span style="font-weight:600;color:${late?'var(--out)':'var(--muted)'}">${when}</span></div>
+      </div>
+      <b class="money-out" style="font-size:13px;white-space:nowrap">${money(r.owed)}</b>${btn}</div>`;
+  }).join("") : `<div class="empty" style="font-size:12px">${_apFilter==='paid'?'nothing marked paid yet.':'all square. nobody is waiting on us.'}</div>`;
 }
 
 /* ---- calendar ---- */
@@ -1135,7 +1191,7 @@ async function genDocx(basic){
   }finally{ window._docBusy=false; }
 }
 
-function renderAll(){ renderTabs();renderKPIs();renderHighProfile();renderUrgency();renderCalendar();renderMoney();renderReceivables();renderLeads();renderAdmin();renderKanban();renderTalent();renderCandidates();renderScoutRequests();renderCompleted(); }
+function renderAll(){ renderTabs();renderKPIs();renderHighProfile();renderUrgency();renderCalendar();renderMoney();renderReceivables();renderPayables();renderLeads();renderAdmin();renderKanban();renderTalent();renderCandidates();renderScoutRequests();renderCompleted(); }
 function boot(){ applyBase(); applyProjectOverlay();
   window._calY=TODAY.getFullYear(); window._calM=TODAY.getMonth(); window._calSel=null;
   $("#dnow").textContent=TODAY.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'}).toLowerCase(); fillDocProjects(); renderAll(); }
